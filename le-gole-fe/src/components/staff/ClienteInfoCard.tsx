@@ -5,6 +5,7 @@ import { HStack } from '@/components/ui/hstack';
 import { VStack } from '@/components/ui/vstack';
 import { Text } from '@/components/ui/text';
 import { ChevronRightIcon, Icon, PhoneIcon } from '@/components/ui/icon';
+import { formatTelefono } from '../../utils/telefono';
 
 type ClienteInfoCardProps = {
   nome: string;
@@ -21,7 +22,7 @@ export function ClienteInfoCard({ nome, telefono, clienteId }: Readonly<ClienteI
       <Pressable
         onPress={() => Linking.openURL(`tel:${telefono}`).catch(() => {})}
         accessibilityRole="link"
-        accessibilityLabel={`Chiama ${telefono}`}
+        accessibilityLabel={`Chiama ${formatTelefono(telefono)}`}
         className="active:opacity-80"
       >
         <Box className="w-full rounded-xl border-2 border-sky-200 bg-white p-4 shadow-sm">
@@ -33,7 +34,7 @@ export function ClienteInfoCard({ nome, telefono, clienteId }: Readonly<ClienteI
               <HStack space="xs" className="items-center">
                 <Icon as={PhoneIcon} size="xs" className="text-sky-600" />
                 <Text size="sm" className="text-sky-700">
-                  {telefono}
+                  {formatTelefono(telefono)}
                 </Text>
               </HStack>
             </VStack>

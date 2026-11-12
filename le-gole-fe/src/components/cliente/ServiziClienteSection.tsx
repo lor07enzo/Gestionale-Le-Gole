@@ -44,15 +44,6 @@ function buildServizi({
       route: '/cliente/piscina',
     },
     {
-      key: 'RISTORANTE',
-      icon: '🍽️',
-      label: 'Ristorante',
-      descrizione: 'Prenotazione tavoli',
-      disponibile: false,
-      badgeLabel: 'In arrivo',
-      messaggioNonDisponibile: "Ristorante sarà disponibile a breve in quest'area.",
-    },
-    {
       key: 'ASPORTO',
       icon: '🥡',
       label: 'Asporto',
@@ -147,21 +138,8 @@ function ServizioCard({
         ) : null}
 
         {!servizio.disponibile && !inVerifica ? (
-          <Box
-            className={
-              servizio.badgeLabel === 'Presto'
-                ? 'ml-15 mt-3 self-start rounded-full bg-amber-100 px-2 py-0.5'
-                : 'ml-15 mt-3 self-start rounded-full bg-slate-200 px-2 py-0.5'
-            }
-          >
-            <Text
-              size="2xs"
-              className={
-                servizio.badgeLabel === 'In arrivo'
-                  ? 'font-medium text-amber-700'
-                  : 'font-medium text-slate-600'
-              }
-            >
+          <Box className="ml-15 mt-3 self-start rounded-full bg-slate-200 px-2 py-0.5">
+            <Text size="2xs" className="font-medium text-slate-600">
               {servizio.badgeLabel}
             </Text>
           </Box>
@@ -183,13 +161,12 @@ export function ServiziClienteSection() {
       .catch(() => setDisponibilita((prev) => prev ?? NESSUN_SERVIZIO));
   }, []);
 
-  // Solo i servizi che dipendono dal backend restano "in verifica"; il Ristorante non ne ha uno.
   const inVerifica = disponibilita === null;
   const servizi = buildServizi(disponibilita ?? NESSUN_SERVIZIO);
 
   return (
     // Griglia 1 colonna su telefono, 2 da tablet in su. Prima era `md:flex-row md:flex-wrap` con
-    // `md:flex-1` su ogni card: con `flex-basis: 0%` tutte e quattro finivano su un'unica riga da
+    // `md:flex-1` su ogni card: con `flex-basis: 0%` tutte finivano su un'unica riga da
     // ~180px l'una, illeggibili. Cella con padding + contenitore a margine negativo, stesso schema
     // della dashboard staff (sezione 5) — con `space`/`gap` + `md:w-1/2` la somma supererebbe il
     // 100% e ogni card tornerebbe su una riga sua.

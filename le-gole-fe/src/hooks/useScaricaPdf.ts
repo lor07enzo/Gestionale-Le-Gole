@@ -9,11 +9,11 @@ export function useScaricaPdf(messaggioErrore = 'Impossibile scaricare il docume
   const [error, setError] = useState<string | null>(null);
 
   const scarica = useCallback(
-    async (url: string, prenotazioneId: string, filePrefix?: string) => {
+    async (url: string, nomeFile: string) => {
       setIsDownloading(true);
       setError(null);
       try {
-        await apriBigliettoPdf(url, prenotazioneId, filePrefix);
+        await apriBigliettoPdf(url, nomeFile);
       } catch {
         setError(messaggioErrore);
       } finally {

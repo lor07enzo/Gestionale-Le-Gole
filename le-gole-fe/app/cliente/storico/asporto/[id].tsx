@@ -22,6 +22,7 @@ import {
 } from '../../../../src/components/cliente/storico/DettaglioStoricoUI';
 import { PickerOrarioAsporto, type StatoSlot } from '../../../../src/components/shared/PickerOrarioAsporto';
 import { useScaricaPdf } from '../../../../src/hooks/useScaricaPdf';
+import { nomeFileDocumento } from '../../../../src/utils/biglietto';
 import {
   createPrenotazioneAsporto,
   getDettaglioPubblicoAsporto,
@@ -88,6 +89,7 @@ export default function DettaglioOrdineAsportoScreen() {
   const [isSubmittingReorder, setIsSubmittingReorder] = useState(false);
   const [riepilogoRiordino, setRiepilogoRiordino] = useState<{
     nome: string;
+    data: string;
     orario: string;
     righe: RigaRiepilogoOrdineAsporto[];
     totale: number;
@@ -212,6 +214,7 @@ export default function DettaglioOrdineAsportoScreen() {
       }));
       setRiepilogoRiordino({
         nome: ordine.cliente_nome,
+        data: nuovo.data,
         orario: oraRiordino.trim(),
         righe,
         totale: righe.reduce((sum, riga) => sum + riga.subtotale, 0),
@@ -238,8 +241,13 @@ export default function DettaglioOrdineAsportoScreen() {
         orario={riepilogoRiordino.orario}
         righe={riepilogoRiordino.righe}
         totale={riepilogoRiordino.totale}
+        prenotazioneId={nuovoId}
         isDownloading={downloadRiordino.isDownloading}
-        onScaricaRicevuta={() => downloadRiordino.scarica(getRicevutaUrl(nuovoId), nuovoId, 'ricevuta')}
+        onScaricaRicevuta={() => downloadRiordino.scarica(
+            getRicevutaUrl(nuovoId),
+            nomeFileDocumento('ricevuta-asporto', riepilogoRiordino.data, riepilogoRiordino.orario)
+          )
+        }
         onTornaHome={() => router.replace('/cliente')}
         downloadError={downloadRiordino.error}
       />
@@ -250,7 +258,7 @@ export default function DettaglioOrdineAsportoScreen() {
 
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName={DETTAGLIO_SCROLL_CONTENT}>
-      <VStack space="lg" className="w-full">
+      <VStack space="lg" className="w-full grow">
         {header}
 
         <RiepilogoCard
@@ -296,7 +304,7 @@ export default function DettaglioOrdineAsportoScreen() {
           <DownloadPdfButton
             etichetta="Scarica ricevuta (PDF)"
             isDownloading={download.isDownloading}
-            onPress={() => download.scarica(getRicevutaUrl(ordine.id), ordine.id, 'ricevuta')}
+            onPress={() => download.scarica(getRicevutaUrl(ordine.id), nomeFileDocumento('ricevuta-asporto', ordine.data, ordine.ora))}
             outline
           />
         )}

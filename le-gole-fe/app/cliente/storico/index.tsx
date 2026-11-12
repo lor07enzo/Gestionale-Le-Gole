@@ -38,7 +38,7 @@ import {
   getBigliettoPadelUrl,
   type StoricoPadel,
 } from '../../../src/services/padel';
-import { apriBigliettoPdf } from '../../../src/utils/biglietto';
+import { apriBigliettoPdf, nomeFileDocumento } from '../../../src/utils/biglietto';
 import {
   formatDateDDMMYYYY,
   formatTime,
@@ -430,7 +430,7 @@ function PiscinaCard({ prenotazione }: Readonly<{ prenotazione: StoricoPiscina }
       href={`/cliente/storico/piscina/${prenotazione.id}`}
       etichettaDettaglio="prenotazione piscina"
       etichettaDownload="Scarica biglietto"
-      onDownload={() => apriBigliettoPdf(getBigliettoUrl(prenotazione.id), prenotazione.id)}
+      onDownload={() => apriBigliettoPdf(getBigliettoUrl(prenotazione.id), nomeFileDocumento('biglietto-piscina', prenotazione.data, prenotazione.ora))}
     >
       {risorse ? (
         <Text size="xs" className="text-sky-900/80">
@@ -460,7 +460,7 @@ function AsportoCard({ ordine }: Readonly<{ ordine: StoricoAsporto }>) {
       href={`/cliente/storico/asporto/${ordine.id}`}
       etichettaDettaglio="ordine asporto"
       etichettaDownload="Scarica ricevuta"
-      onDownload={() => apriBigliettoPdf(getRicevutaUrl(ordine.id), ordine.id, 'ricevuta')}
+      onDownload={() => apriBigliettoPdf(getRicevutaUrl(ordine.id), nomeFileDocumento('ricevuta-asporto', ordine.data, ordine.ora))}
     >
       <TotaleRiga totale={ordine.totale} />
     </StoricoCard>
@@ -478,7 +478,7 @@ function PadelCard({ partita }: Readonly<{ partita: StoricoPadel }>) {
       href={`/cliente/storico/padel/${partita.id}`}
       etichettaDettaglio="partita padel"
       etichettaDownload="Scarica biglietto"
-      onDownload={() => apriBigliettoPdf(getBigliettoPadelUrl(partita.id), partita.id, 'biglietto-padel')}
+      onDownload={() => apriBigliettoPdf(getBigliettoPadelUrl(partita.id), nomeFileDocumento('biglietto-padel', partita.data, partita.ora))}
     >
       <Text size="xs" className="text-sky-900/80">
         {partita.partecipanti} {partita.partecipanti === 1 ? 'giocatore' : 'giocatori'}
@@ -604,8 +604,8 @@ export default function StoricoPrenotazioniScreen() {
 
   if (!storicoCliente) {
     return (
-      <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6 md:px-8 md:py-10">
-        <VStack space="lg" className="w-full">
+      <ScrollView className="flex-1 bg-background" contentContainerClassName="mx-auto w-full max-w-5xl grow px-4 py-6 md:px-8 md:py-10">
+        <VStack space="lg" className="w-full grow">
           <Heading size="xl">📖 Le mie prenotazioni</Heading>
           <StoricoPrenotazioniSearch onTrovato={setStoricoCliente} />
           <BackButton fallbackHref="/cliente" />
@@ -617,8 +617,8 @@ export default function StoricoPrenotazioniScreen() {
 
   return (
     <>
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6 md:px-8 md:py-10">
-      <VStack space="lg" className="w-full">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="mx-auto w-full max-w-5xl grow px-4 py-6 md:px-8 md:py-10">
+      <VStack space="lg" className="w-full grow">
         <VStack space="xs">
           <Heading size="xl">📖 Le mie prenotazioni</Heading>
           <HStack space="sm" className="flex-wrap items-center">

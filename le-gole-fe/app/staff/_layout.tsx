@@ -99,10 +99,12 @@ export default function StaffLayout() {
 
         <NotificationsBanner />
 
-        {/* max-w-6xl (era 4xl): su tablet in landscape e desktop il contenuto sfrutta la larghezza
-            reale invece di lasciare due bande vuote ai lati — necessario perché la mappa piscina
-            possa affiancare la propria colonna laterale (app/staff/piscina/[inventarioId].tsx). */}
-        <Box className="mx-auto w-full max-w-6xl flex-1">
+        {/* Nessun contenitore centrato attorno a `<Slot />`: lo scroll deve occupare tutta la
+            larghezza, così su schermi grandi la barra di scorrimento sta sul bordo della finestra e
+            non a metà pagina. Il limite `max-w-6xl` (1152px, sufficiente perché la mappa piscina
+            affianchi la propria colonna laterale) sta nel `contentContainerClassName` di ogni
+            ScrollView: `mx-auto w-full max-w-6xl`. Stesso schema dell'Area Cliente. */}
+        <Box className="w-full flex-1">
           <Slot />
         </Box>
 

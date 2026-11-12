@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from .models import Cliente, DispositivoStaff
+from .telefono import MESSAGGIO_NON_VALIDO, normalizza_telefono
 
 Utente = get_user_model()
 
@@ -102,6 +103,14 @@ class ClienteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cliente
         fields = ['id', 'nome', 'telefono']
+
+    def validate_telefono(self, value):
+        # Sempre nel formato unico (users/telefono.py): è la chiave dell'upsert e dello storico.
+        normalizzato = normalizza_telefono(value)
+        if normalizzato is None:
+            raise serializers.ValidationError(MESSAGGIO_NON_VALIDO)
+        return normalizzato
+
 
 class PasswordResetRequestSerializer(serializers.Serializer):
     email = serializers.EmailField()

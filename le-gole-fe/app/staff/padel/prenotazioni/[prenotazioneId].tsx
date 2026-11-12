@@ -127,7 +127,7 @@ export default function DettaglioPartitaPadelScreen() {
     return (
       <ScrollView
         className="flex-1 bg-background"
-        contentContainerClassName="px-4 py-6 md:px-8 md:py-10"
+        contentContainerClassName="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10"
         style={scrollViewStyle}
       >
         <VStack space="lg" className="w-full">
@@ -143,7 +143,7 @@ export default function DettaglioPartitaPadelScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="px-4 py-6 md:px-8 md:py-10"
+      contentContainerClassName="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10"
       style={scrollViewStyle}
     >
       <VStack space="lg" className="w-full">

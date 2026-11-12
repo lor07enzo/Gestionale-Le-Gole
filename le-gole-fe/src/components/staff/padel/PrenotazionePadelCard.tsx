@@ -13,7 +13,8 @@ import {
 } from '../../../utils/piscinaMappa';
 import { calcolaTotalePadel, formatFasciaPartita, formatTotaleEuro } from '../../../utils/padel';
 import { formatPrezzo } from '../../../utils/prezzi';
-import { apriBigliettoPdf } from '../../../utils/biglietto';
+import { apriBigliettoPdf, nomeFileDocumento } from '../../../utils/biglietto';
+import { formatTelefono } from '../../../utils/telefono';
 
 function Riga({ etichetta, valore }: Readonly<{ etichetta: string; valore: string }>) {
   return (
@@ -67,7 +68,7 @@ export function PrenotazionePadelCard({
   const handleDownload = async () => {
     setIsDownloading(true);
     try {
-      await apriBigliettoPdf(getBigliettoPadelUrl(prenotazione.id), prenotazione.id, 'padel');
+      await apriBigliettoPdf(getBigliettoPadelUrl(prenotazione.id), nomeFileDocumento('biglietto-padel', prenotazione.data, prenotazione.ora));
     } finally {
       setIsDownloading(false);
     }
@@ -93,7 +94,7 @@ export function PrenotazionePadelCard({
 
       {showTelefono ? (
         <Text size="xs" className="text-muted-foreground">
-          {prenotazione.cliente_nome} · {prenotazione.cliente_telefono}
+          {prenotazione.cliente_nome} · {formatTelefono(prenotazione.cliente_telefono)}
         </Text>
       ) : null}
 

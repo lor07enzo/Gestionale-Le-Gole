@@ -2,7 +2,7 @@
 
 ## Area cliente (`/cliente`)
 - Landing: hero, avvisi "piattaforma in sviluppo" e "eventi/compleanni" (affiancati da `md:`), griglia servizi (`ServiziClienteSection`, disponibilità da `servizi-disponibili/` con cache in memoria; "Verifica disponibilità…" al primo caricamento), ricerca "Le mie prenotazioni", footer scuro full-bleed (contatti, social, Maps, assistenza tecnica separata dalla mail del ristorante, link privacy ed eliminazione dati).
-- Badge servizio: "Non disponibile" (backend esiste ma servizio spento) vs "In arrivo" (nessun backend: Ristorante).
+- Badge servizio: "Non disponibile" (backend esiste ma servizio spento). Niente tessere "In arrivo": il Ristorante è stato tolto dalla home perché Google Play rifiuta le app che sembrano incomplete.
 - Pagine legali `/privacy` e `/eliminazione-dati` (URL dichiarato a Play Console, nel gate di build): devono restare coerenti tra loro e con i dati raccolti davvero. Ogni nuovo trattamento dati (es. analytics, nuova consultazione) va dichiarato in privacy aggiornando la data.
 - Cloudflare Web Analytics cookieless iniettato nel build web.
 
@@ -19,8 +19,9 @@
 - Deep link `legole://` funzionano solo da build/dev client, non da Expo Go.
 
 ## Dashboard e navigazione staff
-- `/staff`: tessere Piscina, Asporto, Padel, Sala ("In arrivo"), Gestione Staff (solo superuser); 1 colonna telefono, 2 da `md:`. Ricerca clienti 🔍 nell'header (min 2 caratteri, debounce 300ms).
-- Scheda cliente `/staff/clienti/[id]`: tab Piscina/Asporto/Padel/Sala (griglia 2×2 → 4 da `md:`), "In programma" + "Storico" richiuso, CTA "Chiama".
+- `/staff`: tessere Piscina, Asporto, Padel, Gestione Staff (solo superuser); 1 colonna telefono, 2 da `md:`. Ricerca clienti 🔍 nell'header (min 2 caratteri, debounce 300ms).
+- **Riattivare la Sala quando il servizio esiste**: cerca `SALA-DA-ATTIVARE` nel frontend. Va ripristinata la card "Sala" nella home cliente (`ServiziClienteSection.tsx`, con `route`) e la tessera in `app/staff/index.tsx`, più i blocchi commentati in `app/staff/clienti/[clienteId].tsx` (tab, `SalaPlaceholder`, griglia a `md:w-1/4`) e il filtro in `NotificationsBell.tsx` (`CATEGORIE`). Tolte oggi perché Google Play rifiuta le app che sembrano incomplete: niente "In arrivo" visibile all'utente.
+- Scheda cliente `/staff/clienti/[id]`: tab Piscina/Asporto/Padel (Sala disattivata, vedi sopra; griglia 2×2 → 3 da `md:`), "In programma" + "Storico" richiuso, CTA "Chiama".
 
 ## Notifiche
 - In-app: polling 20s di `recenti/` dei tre servizi (`Promise.allSettled`, errore solo se falliscono tutti), letture per id in localStorage (rilette al momento della scrittura per non perdere letture di altre schede), lette nascoste, tab per categoria, tap → schermata dove gestirla, banner per arrivi nuovi in sessione.

@@ -17,6 +17,10 @@
         .stato-badge { text-align: center; padding: 8px; border-radius: 6px; font-weight: bold; margin-bottom: 15px; }
         .stato-pending { background-color: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
         .stato-confirmed { background-color: #d1fae5; color: #065f46; border: 1px solid #10b981; }
+        .postazioni { background-color: #e0f2fe; border: 1px solid #7dd3fc; padding: 12px 15px; border-radius: 8px; margin-bottom: 15px; }
+        .postazioni h3 { margin: 0 0 6px 0; color: #075985; }
+        .postazioni p { margin: 0; font-size: 1.15em; font-weight: bold; color: #0c4a6e; }
+        .postazioni .da-assegnare { font-size: 1em; font-weight: normal; }
     </style>
 </head>
 <body>
@@ -38,6 +42,18 @@
             <p><strong>Ora Ingresso:</strong> {{ prenotazione.ora|time:"H:i" }}</p>
             <p><strong>Ticket ID:</strong> {{ prenotazione.id }}</p>
         </div>
+
+        {% if postazioni %}
+        <div class="postazioni">
+            <h3>{% if postazioni|length == 1 %}La tua postazione{% else %}Le tue postazioni{% endif %}</h3>
+            <p>{% for postazione in postazioni %}{{ postazione.get_tipo_display }} n. {{ postazione.numero }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+        </div>
+        {% elif prenotazione.ombrellone > 0 or prenotazione.gazebo > 0 %}
+        <div class="postazioni">
+            <h3>Postazione</h3>
+            <p class="da-assegnare">Te la assegnerà lo staff all'arrivo.</p>
+        </div>
+        {% endif %}
 
         <div class="resources">
             <h3>Riepilogo Risorse Prenotate</h3>

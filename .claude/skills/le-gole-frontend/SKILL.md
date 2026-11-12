@@ -26,7 +26,7 @@ Rilascio: web su Netlify (`osterialegole.com`) **e** app Android su Play (test c
 - **Niente ternari annidati né template annidati** (Sonar S3358/S4624): estrai funzioni pure per le classi o calcola una variabile `let contenuto: React.ReactNode` con if/else prima del `return`.
 - Complessità cognitiva > 15: estrai sotto-componenti con props `Readonly<…>`.
 - Duplicazione: Sonar soglia 3%. Con 3+ chiamanti estrai in `src/utils` o `src/components/shared`. Con 2 la copia diretta è accettata se motivata.
-- Breakpoint: `md:` (≥768) tablet, `lg:` (≥1024) per due colonne affiancate (mappa, prenotazione, carrello) — non `md:`, a 768-834 la colonna mappa diventa inservibile. Contenitori: staff `max-w-6xl`, cliente `max-w-5xl`.
+- Breakpoint: `md:` (≥768) tablet, `lg:` (≥1024) per due colonne affiancate (mappa, prenotazione, carrello) — non `md:`, a 768-834 la colonna mappa diventa inservibile. Contenitori: staff `max-w-6xl`, cliente `max-w-5xl`, **nel `contentContainerClassName` di ogni ScrollView verticale** (`mx-auto w-full max-w-6xl …` / `max-w-5xl …`), mai attorno a `<Slot />` nei layout: lo scroll resta a tutta larghezza e su schermi grandi la barra sta sul bordo della finestra, non a metà pagina. Una nuova pagina deve aggiungerlo da sé.
 - Griglie: celle `w-full p-2 md:w-1/2` dentro un contenitore `-m-2 flex-row flex-wrap` (mai `gap` + frazioni, mai `md:flex-1` su tutte le card); `h-full` sulle card per allineare le CTA.
 - Target tocco ≥ 44px (`min-h-11`, `h-11 w-11`). `Button` gluestack ha solo `default|sm|lg|icon` (niente `md`).
 - Validazione form con Zod (`src/schemas`, `formatZodErrors`). Validazione client = cortesia, il backend resta l'autorità.

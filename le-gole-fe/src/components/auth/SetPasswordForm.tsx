@@ -4,8 +4,9 @@ import { Box } from '@/components/ui/box';
 import { VStack } from '@/components/ui/vstack';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
-import { Input, InputField } from '@/components/ui/input';
+import { Input, InputField, InputIcon, InputSlot } from '@/components/ui/input';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
+import { EyeIcon, EyeOffIcon } from '@/components/ui/icon';
 import { formatZodErrors, setPasswordSchema } from '../../schemas/auth';
 import type { SetPasswordPayload } from '../../services/staff';
 
@@ -24,6 +25,23 @@ function extractApiErrorMessage(error: unknown, fallback: string): string {
     }
   }
   return fallback;
+}
+
+// Occhio per mostrare/nascondere la password, identico a quello del login (app/login.tsx).
+function MostraPasswordSlot({
+  visibile,
+  onToggle,
+}: Readonly<{ visibile: boolean; onToggle: () => void }>) {
+  return (
+    <InputSlot
+      className="pr-3"
+      onPress={onToggle}
+      accessibilityRole="button"
+      accessibilityLabel={visibile ? 'Nascondi password' : 'Mostra password'}
+    >
+      <InputIcon as={visibile ? EyeOffIcon : EyeIcon} />
+    </InputSlot>
+  );
 }
 
 type SetPasswordFormProps = {
@@ -49,6 +67,9 @@ export function SetPasswordForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDone, setIsDone] = useState(false);
+  // Indipendenti: si può controllare un campo senza mostrare anche l'altro.
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [isConfirmVisible, setIsConfirmVisible] = useState(false);
 
   const handleSubmit = async () => {
     const result = setPasswordSchema.safeParse({ password, confirmPassword });
@@ -109,11 +130,21 @@ export function SetPasswordForm({
                   Nuova password
                 </Text>
                 <Input>
+                  {/* autoCapitalize/autoCorrect spenti: con la password in chiaro la tastiera
+                      metterebbe la maiuscola iniziale o correggerebbe le parole. */}
                   <InputField
                     placeholder="Almeno 8 caratteri"
-                    secureTextEntry
+                    secureTextEntry={!isPasswordVisible}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="new-password"
+                    textContentType="newPassword"
                     value={password}
                     onChangeText={setPassword}
+                  />
+                  <MostraPasswordSlot
+                    visibile={isPasswordVisible}
+                    onToggle={() => setIsPasswordVisible((v) => !v)}
                   />
                 </Input>
                 {fieldErrors.password ? (
@@ -130,9 +161,17 @@ export function SetPasswordForm({
                 <Input>
                   <InputField
                     placeholder="Ripeti la password"
-                    secureTextEntry
+                    secureTextEntry={!isConfirmVisible}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="new-password"
+                    textContentType="newPassword"
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
+                  />
+                  <MostraPasswordSlot
+                    visibile={isConfirmVisible}
+                    onToggle={() => setIsConfirmVisible((v) => !v)}
                   />
                 </Input>
                 {fieldErrors.confirmPassword ? (

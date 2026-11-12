@@ -15,7 +15,6 @@ const TimePickerModal = lazy(() =>
 );
 import { getPiscinaInventario, type PiscinaInventario } from '../../../src/services/struttura';
 import {
-  createOccupazione,
   createPrenotazionePiscina,
   getBigliettoUrl,
   getDisponibilitaPiscina,
@@ -44,7 +43,9 @@ import {
 } from '../../../src/utils/piscinaMappa';
 import { formatPrezzo } from '../../../src/utils/prezzi';
 import { useScaricaPdf } from '../../../src/hooks/useScaricaPdf';
+import { nomeFileDocumento } from '../../../src/utils/biglietto';
 import { extractErrorMessage } from '../../../src/utils/errors';
+import { assegnaPostazioni } from '../../../src/utils/assegnazionePostazioni';
 
 type FormState = {
   nome: string;
@@ -74,14 +75,6 @@ function defaultOrario(inventario: PiscinaInventario, selectedDate: Date): strin
   if (nowMinutes < aperturaMinutes) return apertura;
   if (nowMinutes > chiusuraMinutes) return chiusura;
   return now;
-}
-
-// Distribuisce un totale tra le `n` postazioni scelte il più equamente possibile, resto alle prime.
-function distribuisciSuPostazioni(totale: number, n: number): number[] {
-  if (n <= 0) return [];
-  const base = Math.floor(totale / n);
-  const resto = totale % n;
-  return Array.from({ length: n }, (_, i) => base + (i < resto ? 1 : 0));
 }
 
 function DateNav({
@@ -346,32 +339,15 @@ export default function ClientePiscinaBookingScreen() {
         sdraia: Number.parseInt(form.sdraia, 10) || 0,
       });
 
-      if (selezionePostazioni.ids.length > 0) {
-        const lettiniPerPostazione = distribuisciSuPostazioni(
-          Number.parseInt(form.lettino, 10) || 0,
-          selezionePostazioni.ids.length
-        );
-        const sdraiePerPostazione = distribuisciSuPostazioni(
-          Number.parseInt(form.sdraia, 10) || 0,
-          selezionePostazioni.ids.length
-        );
-        // Best-effort: se una postazione non fosse più libera, l'assegnazione fallisce
-        // silenziosamente e la prenotazione resta comunque valida (lo staff la assegnerà a mano).
-        await Promise.allSettled(
-          selezionePostazioni.ids.map((postazioneId, index) =>
-            createOccupazione({
-              postazione: postazioneId,
-              data: toISODate(selectedDate),
-              prenotazione: prenotazione.id,
-              cliente_nome: form.nome.trim(),
-              numero_lettini: lettiniPerPostazione[index] ?? 0,
-              numero_sdraie: sdraiePerPostazione[index] ?? 0,
-              orario_arrivo_previsto: form.orario.trim(),
-              arrivato: false,
-            })
-          )
-        );
-      }
+      await assegnaPostazioni({
+        postazioniIds: selezionePostazioni.ids,
+        prenotazioneId: prenotazione.id,
+        data: toISODate(selectedDate),
+        orario: form.orario.trim(),
+        clienteNome: form.nome.trim(),
+        lettini: Number.parseInt(form.lettino, 10) || 0,
+        sdraie: Number.parseInt(form.sdraia, 10) || 0,
+      });
 
       setPrenotazioneId(prenotazione.id);
       setPrenotazioneInviata(true);
@@ -382,7 +358,7 @@ export default function ClientePiscinaBookingScreen() {
     }
   };
   const handleScaricaBiglietto = () => {
-    if (prenotazioneId) download.scarica(getBigliettoUrl(prenotazioneId), prenotazioneId);
+    if (prenotazioneId) download.scarica(getBigliettoUrl(prenotazioneId), nomeFileDocumento('biglietto-piscina', toISODate(selectedDate), form.orario.trim()));
   };
 
   if (isLoadingInventario) {
@@ -410,6 +386,7 @@ export default function ClientePiscinaBookingScreen() {
         nomeInventario={inventario.nome}
         dataLabel={formatDisplayDate(selectedDate)}
         orario={form.orario}
+        prenotazioneId={prenotazioneId}
         isDownloading={download.isDownloading}
         onScaricaBiglietto={handleScaricaBiglietto}
         onTornaHome={() => router.replace('/cliente')}
@@ -419,8 +396,8 @@ export default function ClientePiscinaBookingScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6 md:px-8 md:py-10">
-      <VStack space="lg" className="w-full">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="mx-auto w-full max-w-5xl grow px-4 py-6 md:px-8 md:py-10">
+      <VStack space="lg" className="w-full grow">
         <VStack space="xs">
           <Heading size="xl">{inventario.nome}</Heading>
           <Text size="sm" className="text-muted-foreground">

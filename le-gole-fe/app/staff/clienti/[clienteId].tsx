@@ -62,6 +62,7 @@ import {
 } from '../../../src/components/staff/asporto/OrdineAsportoUI';
 import { PrenotazionePadelCard } from '../../../src/components/staff/padel/PrenotazionePadelCard';
 import { EditPrenotazionePadelSheet } from '../../../src/components/staff/padel/EditPrenotazionePadelSheet';
+import { formatTelefono } from '../../../src/utils/telefono';
 
 function ClienteDetailHeader({ nome }: Readonly<{ nome: string | undefined }>) {
   return (
@@ -281,18 +282,20 @@ function TabStatCard({
   );
 }
 
+// SALA-DA-ATTIVARE: placeholder disattivato insieme alla tab Sala (vedi `activeTab` più sotto).
+//
 // Placeholder per una categoria senza backend (Sala) — stesso identico linguaggio/wording già
 // usato dal pannello notifiche staff (`NotificationsBell.tsx`, `CATEGORIE`) per lo stesso caso.
-function SalaPlaceholder() {
-  return (
-    <VStack space="sm" className="items-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-8">
-      <Text size="lg">🍽️</Text>
-      <Text size="sm" className="text-center text-muted-foreground">
-        Lo storico Sala sarà disponibile quando questo servizio verrà sviluppato.
-      </Text>
-    </VStack>
-  );
-}
+// function SalaPlaceholder() {
+//   return (
+//     <VStack space="sm" className="items-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-5 py-8">
+//       <Text size="lg">🍽️</Text>
+//       <Text size="sm" className="text-center text-muted-foreground">
+//         Lo storico Sala sarà disponibile quando questo servizio verrà sviluppato.
+//       </Text>
+//     </VStack>
+//   );
+// }
 
 // Estratto dal `return` di `ClienteDetailScreen` (rilevato da SonarQube — complessità cognitiva
 // troppo alta): l'intero corpo del tab piscina era un albero di ternari annidati (vuoto/pieno →
@@ -871,9 +874,11 @@ export default function ClienteDetailScreen() {
   // gerarchia: ora le card statistiche sotto fungono anche da selettore. Ogni sezione è a sua
   // volta divisa in "In programma" (oggi/futuro, non cancellata — ciò che allo staff serve
   // davvero) e "Storico" (passato o cancellato, mai azionabile), quest'ultima ripiegata di default
-  // per non affollare la pagina con card intere fatte solo di pulsanti disabilitati. "Sala" non ha
-  // ancora un backend (sezione 1) — resta comunque selezionabile, mostra solo un placeholder.
-  const [activeTab, setActiveTab] = useState<'PISCINA' | 'ASPORTO' | 'PADEL' | 'SALA'>('PISCINA');
+  // per non affollare la pagina con card intere fatte solo di pulsanti disabilitati.
+  // SALA-DA-ATTIVARE: la tab "Sala" è disattivata finché il servizio non esiste (Google Play rifiuta le
+  // app che sembrano incomplete). Per riattivarla: aggiungi 'SALA' a questo tipo e ripristina gli
+  // altri blocchi marcati SALA-DA-ATTIVARE in questo file.
+  const [activeTab, setActiveTab] = useState<'PISCINA' | 'ASPORTO' | 'PADEL'>('PISCINA');
   const [piscinaStoricoOpen, setPiscinaStoricoOpen] = useState(false);
   const [asportoStoricoOpen, setAsportoStoricoOpen] = useState(false);
   const [padelStoricoOpen, setPadelStoricoOpen] = useState(false);
@@ -1194,7 +1199,8 @@ export default function ClienteDetailScreen() {
         confirmingOrdineId={confirmingOrdineId}
       />
     );
-  } else if (activeTab === 'PADEL') {
+  } else {
+    // SALA-DA-ATTIVARE: ripristinare `else if (activeTab === 'PADEL')` + `else { activeTabContent = <SalaPlaceholder />; }`.
     activeTabContent = (
       <PadelTabContent
         prenotazioniPadel={prenotazioniPadel}
@@ -1209,12 +1215,11 @@ export default function ClienteDetailScreen() {
         confirmingId={confirmingPadelId}
       />
     );
-  } else {
-    activeTabContent = <SalaPlaceholder />;
   }
+  // SALA-DA-ATTIVARE: } else { activeTabContent = <SalaPlaceholder />; }
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6 md:px-8 md:py-10">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10">
       <VStack space="lg" className="w-full">
         <ClienteDetailHeader nome={cliente?.nome} />
 
@@ -1235,7 +1240,7 @@ export default function ClienteDetailScreen() {
           <Pressable
             onPress={() => Linking.openURL(`tel:${cliente.telefono}`).catch(() => {})}
             accessibilityRole="link"
-            accessibilityLabel={`Chiama ${cliente.telefono}`}
+            accessibilityLabel={`Chiama ${formatTelefono(cliente.telefono)}`}
             className="active:opacity-80"
           >
             <Box className="w-full rounded-xl border-2 border-sky-200 bg-white p-4 shadow-sm">
@@ -1243,7 +1248,7 @@ export default function ClienteDetailScreen() {
                 <HStack space="xs" className="items-center">
                   <Icon as={PhoneIcon} size="sm" className="text-sky-600" />
                   <Text size="md" className="font-medium text-sky-900">
-                    {cliente.telefono}
+                    {formatTelefono(cliente.telefono)}
                   </Text>
                 </HStack>
                 <HStack space="xs" className="items-center rounded-full bg-sky-500/15 px-3 py-1.5">
@@ -1262,7 +1267,7 @@ export default function ClienteDetailScreen() {
             card su schermi stretti. Stesso schema "cella con padding + contenitore a margine
             negativo" già usato altrove nel progetto (dashboard staff, sezione 5). */}
         <Box className="-m-1.5 w-full flex-row flex-wrap">
-          <Box className="w-1/2 p-1.5 md:w-1/4">
+          <Box className="w-1/2 p-1.5 md:w-1/3">
             <TabStatCard
               icona="🏊"
               etichetta="Piscina"
@@ -1272,7 +1277,7 @@ export default function ClienteDetailScreen() {
               onPress={() => setActiveTab('PISCINA')}
             />
           </Box>
-          <Box className="w-1/2 p-1.5 md:w-1/4">
+          <Box className="w-1/2 p-1.5 md:w-1/3">
             <TabStatCard
               icona="🥡"
               etichetta="Asporto"
@@ -1282,7 +1287,7 @@ export default function ClienteDetailScreen() {
               onPress={() => setActiveTab('ASPORTO')}
             />
           </Box>
-          <Box className="w-1/2 p-1.5 md:w-1/4">
+          <Box className="w-1/2 p-1.5 md:w-1/3">
             <TabStatCard
               icona="🎾"
               etichetta="Padel"
@@ -1296,7 +1301,9 @@ export default function ClienteDetailScreen() {
               onPress={() => setActiveTab('PADEL')}
             />
           </Box>
-          <Box className="w-1/2 p-1.5 md:w-1/4">
+          {/* SALA-DA-ATTIVARE: tessera disattivata (nessun servizio Sala). Riattivandola, riportare tutte
+              le celle a `md:w-1/4` (ora sono `md:w-1/3` perché le tab sono tre).
+          <Box className="w-1/2 p-1.5 md:w-1/3">
             <TabStatCard
               icona="🍽️"
               etichetta="Sala"
@@ -1307,6 +1314,7 @@ export default function ClienteDetailScreen() {
               disponibile={false}
             />
           </Box>
+          */}
         </Box>
 
         {activeTabContent}

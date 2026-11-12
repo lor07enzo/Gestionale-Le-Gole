@@ -7,6 +7,7 @@ import { HStack } from '@/components/ui/hstack';
 import { VStack } from '@/components/ui/vstack';
 import { Text } from '@/components/ui/text';
 import { Input, InputField } from '@/components/ui/input';
+import { TelefonoInput } from '../../../../src/components/shared/TelefonoInput';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { StaffPageHeader } from '../../../../src/components/staff/StaffPageHeader';
@@ -161,7 +162,7 @@ export default function NuovaPartitaPadelScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="px-4 py-6 md:px-8 md:py-10"
+      contentContainerClassName="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10"
       style={scrollViewStyle}
     >
       <VStack space="lg" className="w-full">
@@ -177,7 +178,7 @@ export default function NuovaPartitaPadelScreen() {
           </Text>
           {/* minDate a oggi: una partita non si prenota nel passato. Stessa identica struttura
               del DateNavigator della mappa piscina staff — pillola con calendario a tocco,
-              conteggi per giorno, "Torna a oggi" — invece del semplice ◀/▶ di DateNavBar. */}
+              conteggi per giorno, "Torna a oggi" — invece di un semplice ◀/▶. */}
           <DateNavigatorPadel selectedDate={selectedDate} onChange={setSelectedDate} minDate={new Date()} />
 
           {isGiornoChiuso ? (
@@ -239,14 +240,7 @@ export default function NuovaPartitaPadelScreen() {
                 <Text size="sm" className="font-medium">
                   Telefono <Text className="text-destructive">*</Text>
                 </Text>
-                <Input>
-                  <InputField
-                    placeholder="Es. 3401234567"
-                    keyboardType="phone-pad"
-                    value={telefono}
-                    onChangeText={setTelefono}
-                  />
-                </Input>
+                <TelefonoInput value={telefono} onChangeText={setTelefono} />
               </VStack>
             </Box>
           </Box>

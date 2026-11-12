@@ -203,6 +203,12 @@ export function getBigliettoUrl(prenotazioneId: string): string {
   return `${API_BASE_URL}${PRENOTAZIONI_PISCINA_PATH}${prenotazioneId}/scarica_biglietto/`;
 }
 
+// GET /v1/prenotazioni/piscina/{id}/anteprima_biglietto/ — la stessa pagina del PDF resa come PNG
+// dal backend, per mostrarla in un `Image` uguale su web, Android e iOS (AnteprimaBiglietto).
+export function getAnteprimaBigliettoUrl(prenotazioneId: string): string {
+  return `${API_BASE_URL}${PRENOTAZIONI_PISCINA_PATH}${prenotazioneId}/anteprima_biglietto/`;
+}
+
 // --- "Le mie prenotazioni" (Area Cliente) ---
 // Gli endpoint pubblici rispondono con serializer dedicati, non con quelli dello staff:
 // l'elenco (via telefono) non contiene telefono, note né cliente_id; il dettaglio (via UUID)
@@ -213,8 +219,13 @@ export type StoricoPiscina = Pick<
   | 'ingressi' | 'ingressi_ridotti' | 'ingressi_bambini' | 'ingressi_gratuiti'
   | 'ombrellone' | 'gazebo' | 'lettino' | 'sdraia'
 >;
+// Solo per riconoscere il posto (niente posizione sulla mappa): "Riprenota" lo riassegna se libero.
+export type PostazioneAssegnata = { id: string; tipo: 'OMBRELLONE' | 'GAZEBO'; numero: number };
 export type DettaglioPiscinaPubblico = StoricoPiscina &
-  Pick<PrenotazionePiscina, 'note' | 'cliente_id' | 'cliente_telefono'>;
+  Pick<PrenotazionePiscina, 'note' | 'cliente_id' | 'cliente_telefono'> & {
+    /** Vuoto se non è mai stata assegnata o se è stata annullata. */
+    postazioni: PostazioneAssegnata[];
+  };
 
 // POST /v1/prenotazioni/piscina/storico_telefono/ — pubblico, match esatto. Il telefono va nel
 // corpo e non in query string, così non finisce nei log di accesso né nella cronologia.
@@ -382,6 +393,11 @@ export function updatePrenotazioneAsporto(
 // Stesso identico pattern di getBigliettoUrl (piscina).
 export function getRicevutaUrl(prenotazioneId: string): string {
   return `${API_BASE_URL}${PRENOTAZIONI_ASPORTO_PATH}${prenotazioneId}/scarica_ricevuta/`;
+}
+
+// GET /v1/prenotazioni/asporto/{id}/anteprima_ricevuta/ — come getAnteprimaBigliettoUrl, per la ricevuta.
+export function getAnteprimaRicevutaUrl(prenotazioneId: string): string {
+  return `${API_BASE_URL}${PRENOTAZIONI_ASPORTO_PATH}${prenotazioneId}/anteprima_ricevuta/`;
 }
 
 export type StoricoAsporto = Pick<PrenotazioneAsporto, 'id' | 'data' | 'ora' | 'stato' | 'cliente_nome' | 'totale'>;

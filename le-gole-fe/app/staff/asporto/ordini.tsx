@@ -423,7 +423,7 @@ export default function OrdiniAsportoScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6 md:px-8 md:py-10">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10">
       <VStack space="lg" className="w-full">
         <OrdiniHeader />
 

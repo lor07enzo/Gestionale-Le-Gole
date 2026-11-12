@@ -310,6 +310,35 @@ export function validateOrarioArrivo(value: string, selectedDate: Date): OrarioV
   return { valid: true, minutes };
 }
 
+// Distribuisce un totale (lettini, sdraie) tra `n` postazioni il più equamente possibile, resto
+// alle prime.
+export function distribuisciSuPostazioni(totale: number, n: number): number[] {
+  if (n <= 0) return [];
+  const base = Math.floor(totale / n);
+  const resto = totale % n;
+  return Array.from({ length: n }, (_, i) => base + (i < resto ? 1 : 0));
+}
+
+// "Riprenota": le postazioni dell'ultima volta si riassegnano solo se nel nuovo giorno esistono
+// ancora tutte (una postazione eliminata non torna nell'elenco del giorno) e nessuna è occupata.
+export function postazioniAncoraLibere(
+  ids: string[],
+  postazioniDelGiorno: { id: string }[],
+  occupateIds: string[]
+): boolean {
+  if (ids.length === 0) return false;
+  const attive = new Set(postazioniDelGiorno.map((p) => p.id));
+  const occupate = new Set(occupateIds);
+  return ids.every((id) => attive.has(id) && !occupate.has(id));
+}
+
+// "Ombrellone n. 12 · Gazebo n. 14": stessa forma del biglietto PDF.
+export function formatPostazioni(postazioni: { tipo: TipoPostazione; numero: number }[]): string {
+  return postazioni
+    .map((p) => `${p.tipo === 'GAZEBO' ? 'Gazebo' : 'Ombrellone'} n. ${p.numero}`)
+    .join(' · ');
+}
+
 // Numero più basso non in uso: `numero` è unico per inventario a prescindere dal tipo.
 export function nextAvailableNumero(postazioni: { numero: number }[]): number {
   const usati = new Set(postazioni.map((p) => p.numero));

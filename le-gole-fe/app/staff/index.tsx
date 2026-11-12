@@ -62,7 +62,7 @@ export default function StaffHomeScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="px-4 py-6 md:px-8 md:py-10"
+      contentContainerClassName="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10"
     >
       <VStack space="lg" className="w-full">
         <VStack space="xs">
@@ -106,16 +106,6 @@ export default function StaffHomeScreen() {
               descrizione="Configurazione campo, racchette e prenotazioni partite"
               ctaLabel="Apri il padel"
               href={'/staff/padel' as Href}
-            />
-          </Box>
-
-          {/* Senza href: tessera spenta con badge "In arrivo", nessun backend Sala esiste ancora. */}
-          <Box className="w-full p-2 md:w-1/2">
-            <ServizioStaffCard
-              icon="🍽️"
-              title="Sala"
-              descrizione="Prenotazione tavoli del ristorante"
-              ctaLabel="Apri la sala"
             />
           </Box>
 

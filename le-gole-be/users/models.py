@@ -2,6 +2,8 @@ from django.db import models
 import uuid
 from django.contrib.auth.models import AbstractUser
 
+from .telefono import normalizza_telefono
+
 class Utente(AbstractUser):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
@@ -58,3 +60,12 @@ class Cliente(models.Model):
 
     def __str__(self):
         return f"{self.nome} - {self.telefono}"
+
+    def save(self, *args, **kwargs):
+        # Ultima garanzia del formato unico (users/telefono.py), anche per scritture che non
+        # passano dalle API (admin, shell, factory dei test). Un valore non riconoscibile resta
+        # com'è: lo rifiutano già i serializer, qui non si perde un dato.
+        normalizzato = normalizza_telefono(self.telefono)
+        if normalizzato is not None:
+            self.telefono = normalizzato
+        super().save(*args, **kwargs)

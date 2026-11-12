@@ -16,7 +16,7 @@ class TestCreateCliente:
         )
 
         assert response.status_code == status.HTTP_201_CREATED
-        assert Cliente.objects.filter(telefono="3331112222", nome="Mario Rossi").exists()
+        assert Cliente.objects.filter(telefono="+393331112222", nome="Mario Rossi").exists()
 
     def test_stesso_telefono_aggiorna_il_nome_invece_di_duplicare(self, api_client):
         esistente = ClienteFactory(nome="Mario Rossi", telefono="3331112222")
@@ -26,7 +26,7 @@ class TestCreateCliente:
         )
 
         assert response.status_code == status.HTTP_200_OK
-        assert Cliente.objects.filter(telefono="3331112222").count() == 1
+        assert Cliente.objects.filter(telefono="+393331112222").count() == 1
 
         esistente.refresh_from_db()
         assert esistente.nome == "Mario Rossi Bis"

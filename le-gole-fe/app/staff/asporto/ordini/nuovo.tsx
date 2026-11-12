@@ -7,6 +7,7 @@ import { HStack } from '@/components/ui/hstack';
 import { VStack } from '@/components/ui/vstack';
 import { Text } from '@/components/ui/text';
 import { Input, InputField, InputIcon, InputSlot } from '@/components/ui/input';
+import { TelefonoInput } from '../../../../src/components/shared/TelefonoInput';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -372,7 +373,7 @@ export default function NuovoOrdineAsportoScreen() {
         onScroll={handleScrollNative}
         scrollEventThrottle={100}
         className="flex-1 bg-background"
-        contentContainerClassName="px-4 py-6 md:px-8 md:py-10"
+        contentContainerClassName="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10"
       >
         <VStack space="lg" className="w-full">
           <NuovoOrdineHeader />
@@ -399,14 +400,7 @@ export default function NuovoOrdineAsportoScreen() {
                 *
               </Text>
             </HStack>
-            <Input>
-              <InputField
-                keyboardType="phone-pad"
-                placeholder="Numero di telefono"
-                value={telefono}
-                onChangeText={setTelefono}
-              />
-            </Input>
+            <TelefonoInput value={telefono} onChangeText={setTelefono} />
           </VStack>
 
           <VStack space="xs">

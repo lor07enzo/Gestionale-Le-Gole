@@ -490,7 +490,7 @@ export default function AsportoScreen() {
     <ScrollView
       ref={scrollViewRef}
       className="flex-1 bg-background"
-      contentContainerClassName="px-4 py-6 md:px-8 md:py-10"
+      contentContainerClassName="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10"
       stickyHeaderIndices={stickyHeaderIndices}
       // Scroll-spy nativo (evidenzia il chip categoria in base a cosa si sta guardando scorrendo
       // la pagina, non solo al tap) — `onScroll`/`onContentSizeChange` sono no-op su web, dove lo

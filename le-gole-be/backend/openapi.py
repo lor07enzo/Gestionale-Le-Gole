@@ -133,6 +133,16 @@ RESPONSE_PDF = OpenApiResponse(
 )
 
 
+# Come sopra, per le azioni `anteprima_*`: stessa pagina del PDF resa come immagine. Mostrata
+# dall'app con un normale `Image`, quindi identica su web, Android e iOS.
+PNG_200 = (200, 'image/png')
+
+RESPONSE_PNG = OpenApiResponse(
+    response=OpenApiTypes.BINARY,
+    description='Anteprima PNG del documento (`ETag` sul contenuto, `If-None-Match` → 304).',
+)
+
+
 def mappa_conteggi(nome, descrizione, esempio):
     """
     Risposta "dizionario sparso" — `{"2026-07-01": 3, ...}` o `{"12:15": 2, ...}`: chiavi non note

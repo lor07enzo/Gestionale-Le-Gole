@@ -20,6 +20,7 @@ import {
 } from '../../../../src/components/cliente/storico/DettaglioStoricoUI';
 import { SlotPickerPadel } from '../../../../src/components/shared/SlotPickerPadel';
 import { useScaricaPdf } from '../../../../src/hooks/useScaricaPdf';
+import { nomeFileDocumento } from '../../../../src/utils/biglietto';
 import {
   createPrenotazionePadel,
   getBigliettoPadelUrl,
@@ -67,6 +68,9 @@ export default function DettaglioPrenotazionePadelScreen() {
     fasciaOraria: string;
     partecipanti: number;
     prenotazioneId: string;
+    /** "YYYY-MM-DD" e ora dal server: servono al nome del file del biglietto. */
+    data: string;
+    ora: string;
   } | null>(null);
   const downloadRiprenotazione = useScaricaPdf('Impossibile scaricare il biglietto. Riprova.');
 
@@ -157,6 +161,8 @@ export default function DettaglioPrenotazionePadelScreen() {
         fasciaOraria: formatFasciaPartita(nuova.ora, nuova.orario_fine),
         partecipanti: nuova.partecipanti,
         prenotazioneId: nuova.id,
+        data: nuova.data,
+        ora: nuova.ora,
       });
     } catch (err) {
       setRiprenotazioneError(extractErrorMessage(err, 'Impossibile completare la riprenotazione. Riprova.'));
@@ -178,8 +184,9 @@ export default function DettaglioPrenotazionePadelScreen() {
         dataLabel={riepilogoRiprenotazione.dataLabel}
         fasciaOraria={riepilogoRiprenotazione.fasciaOraria}
         partecipanti={riepilogoRiprenotazione.partecipanti}
+        prenotazioneId={nuovaId}
         isDownloading={downloadRiprenotazione.isDownloading}
-        onScaricaBiglietto={() => downloadRiprenotazione.scarica(getBigliettoPadelUrl(nuovaId), nuovaId, 'biglietto-padel')}
+        onScaricaBiglietto={() => downloadRiprenotazione.scarica(getBigliettoPadelUrl(nuovaId), nomeFileDocumento('biglietto-padel', riepilogoRiprenotazione.data, riepilogoRiprenotazione.ora))}
         onTornaHome={() => router.replace('/cliente')}
         downloadError={downloadRiprenotazione.error}
       />
@@ -214,7 +221,7 @@ export default function DettaglioPrenotazionePadelScreen() {
 
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName={DETTAGLIO_SCROLL_CONTENT}>
-      <VStack space="lg" className="w-full">
+      <VStack space="lg" className="w-full grow">
         {header}
 
         <RiepilogoCard
@@ -258,7 +265,7 @@ export default function DettaglioPrenotazionePadelScreen() {
           <DownloadPdfButton
             etichetta="Scarica biglietto (PDF)"
             isDownloading={download.isDownloading}
-            onPress={() => download.scarica(getBigliettoPadelUrl(prenotazione.id), prenotazione.id, 'biglietto-padel')}
+            onPress={() => download.scarica(getBigliettoPadelUrl(prenotazione.id), nomeFileDocumento('biglietto-padel', prenotazione.data, prenotazione.ora))}
           />
         )}
 

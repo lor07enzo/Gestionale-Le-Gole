@@ -9,6 +9,7 @@ import { Href, Stack, router } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AggiornamentoObbligatorio } from '../src/components/shared/AggiornamentoObbligatorio';
+import { AreaSicura } from '../src/components/shared/AreaSicura';
 import { AuthProvider } from '../src/context/AuthContext';
 import { ascoltaTapNotifica, configuraNotificheInPrimoPiano } from '../src/utils/push';
 
@@ -27,9 +28,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <GluestackUIProvider mode="light">
-          <AuthProvider>
-            <Stack screenOptions={{ headerShown: false }} />
-          </AuthProvider>
+          <AreaSicura>
+            <AuthProvider>
+              <Stack screenOptions={{ headerShown: false }} />
+            </AuthProvider>
+          </AreaSicura>
           <AggiornamentoObbligatorio />
         </GluestackUIProvider>
       </SafeAreaProvider>

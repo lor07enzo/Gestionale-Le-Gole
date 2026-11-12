@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
@@ -7,7 +7,7 @@ import { VStack } from '@/components/ui/vstack';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { Spinner } from '@/components/ui/spinner';
-import { BellIcon, CheckIcon, ChevronRightIcon, ClockIcon, Icon, PhoneIcon } from '@/components/ui/icon';
+import { BellIcon, CheckIcon, ChevronRightIcon, ClockIcon, CloseIcon, Icon, PhoneIcon } from '@/components/ui/icon';
 import {
   Actionsheet,
   ActionsheetBackdrop,
@@ -16,11 +16,13 @@ import {
   ActionsheetDragIndicatorWrapper,
   ActionsheetScrollView,
 } from '@/components/ui/actionsheet';
+import { PannelloLaterale } from '../shared/PannelloLaterale';
 import { useStaffNotifications } from '../../context/StaffNotificationsContext';
 import type { Notifica } from '../../context/StaffNotificationsContext';
 import { formatDateDDMMYYYY, formatRelativeTime, formatTime } from '../../utils/piscinaMappa';
 import { formatPrezzo } from '../../utils/prezzi';
 import type { PrenotazionePiscina } from '../../services/prenotazioni';
+import { formatTelefono } from '../../utils/telefono';
 
 // Piscina, Asporto e Padel hanno dati reali; Sala non ha ancora un modello/API backend, ma il
 // filtro esiste già in UI (badge "in arrivo" nel messaggio sotto).
@@ -30,7 +32,10 @@ const CATEGORIE: Array<{ key: Categoria; label: string; icon: string; disponibil
   { key: 'TUTTI', label: 'Tutti', icon: '📋', disponibile: true },
   { key: 'PISCINA', label: 'Piscina', icon: '🏊', disponibile: true },
   { key: 'ASPORTO', label: 'Asporto', icon: '🥡', disponibile: true },
-  { key: 'RISTORANTE', label: 'Sala', icon: '🍽️', disponibile: false },
+  // SALA-DA-ATTIVARE: filtro disattivato finché il servizio Sala non esiste (Google Play rifiuta le app
+  // che sembrano incomplete). Per riattivarlo basta togliere il commento; il tipo `Categoria` e il
+  // blocco "saranno disponibili quando questo servizio verrà sviluppato" più sotto sono già pronti.
+  // { key: 'RISTORANTE', label: 'Sala', icon: '🍽️', disponibile: false },
   { key: 'PADEL', label: 'Padel', icon: '🎾', disponibile: true },
 ];
 
@@ -308,7 +313,7 @@ function NotificaCard({
           <HStack space="xs" className="items-center">
             <Icon as={PhoneIcon} size="2xs" className="text-sky-900/40" />
             <Text size="2xs" className="text-muted-foreground">
-              {prenotazione.cliente_telefono}
+              {formatTelefono(prenotazione.cliente_telefono)}
             </Text>
           </HStack>
           <ChipsRiepilogo notifica={notifica} />
@@ -376,8 +381,14 @@ export function NotificationsBanner() {
   );
 }
 
+// Da questa larghezza (il breakpoint `md:`) le notifiche si aprono in una scheda sul lato destro
+// invece che nel foglio dal basso.
+const LARGHEZZA_SCHEDA_LATERALE = 768;
+
 export function NotificationsBell() {
   const [isOpen, setIsOpen] = useState(false);
+  const { width } = useWindowDimensions();
+  const laterale = width >= LARGHEZZA_SCHEDA_LATERALE;
   const [categoria, setCategoria] = useState<Categoria>('TUTTI');
   const { notifiche, unreadCount, isLoading, error, isRead, markAsRead } = useStaffNotifications();
 
@@ -419,6 +430,80 @@ export function NotificationsBell() {
     router.push(destinazione(n));
   };
 
+  // Stesso contenuto nel foglio (telefono) e nella scheda laterale (da tablet in su).
+  const contenuto = (
+    <VStack space="md" className="w-full pb-6 pt-1">
+      <HStack space="sm" className="items-center px-1">
+        <Heading size="sm" className="flex-1">
+          Notifiche prenotazioni
+        </Heading>
+        {visibili.length > 0 ? (
+          <Box className="rounded-full bg-sky-600 px-2.5 py-1">
+            <Text size="2xs" className="font-bold text-white">
+              {visibili.length} da leggere
+            </Text>
+          </Box>
+        ) : null}
+        {/* Il foglio si chiude trascinandolo giù; la scheda laterale ha bisogno di un pulsante. */}
+        {laterale ? (
+          <Pressable
+            onPress={() => setIsOpen(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Chiudi notifiche"
+            hitSlop={8}
+            className="h-11 w-11 items-center justify-center rounded-full active:bg-sky-50"
+          >
+            <Icon as={CloseIcon} size="md" className="text-sky-700" />
+          </Pressable>
+        ) : null}
+      </HStack>
+
+      <CategoriaTabs categoria={categoria} onChange={setCategoria} unreadByCategoria={unreadByCategoria} />
+
+      {!categoriaAttiva.disponibile ? (
+        <VStack space="xs" className="items-center rounded-2xl border border-dashed border-border px-4 py-6">
+          <Text size="2xl">{categoriaAttiva.icon}</Text>
+          <Text size="sm" className="text-center text-muted-foreground">
+            Le notifiche per {categoriaAttiva.label} saranno disponibili quando questo servizio verrà
+            sviluppato.
+          </Text>
+        </VStack>
+      ) : (
+        <>
+          {isLoading && visibili.length === 0 ? (
+            <Box className="items-center py-6">
+              <Spinner size="small" />
+            </Box>
+          ) : null}
+
+          {error ? (
+            <Text size="xs" className="px-1 text-destructive">
+              {error}
+            </Text>
+          ) : null}
+
+          {!isLoading && visibili.length === 0 && !error ? (
+            <VStack space="xs" className="items-center rounded-2xl border border-dashed border-border px-4 py-6">
+              <Text size="2xl">✅</Text>
+              <Text size="sm" className="text-center text-muted-foreground">
+                Nessuna notifica da leggere.
+              </Text>
+            </VStack>
+          ) : null}
+
+          {visibili.map((n) => (
+            <NotificaCard
+              key={n.prenotazione.id}
+              notifica={n}
+              onDismiss={() => markAsRead(n.prenotazione.id)}
+              onOpen={() => handleOpen(n)}
+            />
+          ))}
+        </>
+      )}
+    </VStack>
+  );
+
   return (
     <>
       <Pressable
@@ -441,73 +526,28 @@ export function NotificationsBell() {
         ) : null}
       </Pressable>
 
-      <Actionsheet isOpen={isOpen} onClose={() => setIsOpen(false)}>
-        <ActionsheetBackdrop />
-        <ActionsheetContent className="max-h-[85vh]" aria-label="Notifiche prenotazioni">
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator />
-          </ActionsheetDragIndicatorWrapper>
+      {laterale ? (
+        <PannelloLaterale
+          isOpen={isOpen}
+          onClose={() => setIsOpen(false)}
+          accessibilityLabel="Notifiche prenotazioni"
+        >
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12 }}>
+            {contenuto}
+          </ScrollView>
+        </PannelloLaterale>
+      ) : (
+        <Actionsheet isOpen={isOpen} onClose={() => setIsOpen(false)}>
+          <ActionsheetBackdrop />
+          <ActionsheetContent className="max-h-[85vh]" aria-label="Notifiche prenotazioni">
+            <ActionsheetDragIndicatorWrapper>
+              <ActionsheetDragIndicator />
+            </ActionsheetDragIndicatorWrapper>
 
-          <ActionsheetScrollView className="w-full">
-            <VStack space="md" className="w-full pb-6 pt-1">
-              <HStack className="items-center justify-between px-1">
-                <Heading size="sm">Notifiche prenotazioni</Heading>
-                {visibili.length > 0 ? (
-                  <Box className="rounded-full bg-sky-600 px-2.5 py-1">
-                    <Text size="2xs" className="font-bold text-white">
-                      {visibili.length} da leggere
-                    </Text>
-                  </Box>
-                ) : null}
-              </HStack>
-
-              <CategoriaTabs categoria={categoria} onChange={setCategoria} unreadByCategoria={unreadByCategoria} />
-
-              {!categoriaAttiva.disponibile ? (
-                <VStack space="xs" className="items-center rounded-2xl border border-dashed border-border px-4 py-6">
-                  <Text size="2xl">{categoriaAttiva.icon}</Text>
-                  <Text size="sm" className="text-center text-muted-foreground">
-                    Le notifiche per {categoriaAttiva.label} saranno disponibili quando questo servizio verrà
-                    sviluppato.
-                  </Text>
-                </VStack>
-              ) : (
-                <>
-                  {isLoading && visibili.length === 0 ? (
-                    <Box className="items-center py-6">
-                      <Spinner size="small" />
-                    </Box>
-                  ) : null}
-
-                  {error ? (
-                    <Text size="xs" className="px-1 text-destructive">
-                      {error}
-                    </Text>
-                  ) : null}
-
-                  {!isLoading && visibili.length === 0 && !error ? (
-                    <VStack space="xs" className="items-center rounded-2xl border border-dashed border-border px-4 py-6">
-                      <Text size="2xl">✅</Text>
-                      <Text size="sm" className="text-center text-muted-foreground">
-                        Nessuna notifica da leggere.
-                      </Text>
-                    </VStack>
-                  ) : null}
-
-                  {visibili.map((n) => (
-                    <NotificaCard
-                      key={n.prenotazione.id}
-                      notifica={n}
-                      onDismiss={() => markAsRead(n.prenotazione.id)}
-                      onOpen={() => handleOpen(n)}
-                    />
-                  ))}
-                </>
-              )}
-            </VStack>
-          </ActionsheetScrollView>
-        </ActionsheetContent>
-      </Actionsheet>
+            <ActionsheetScrollView className="w-full">{contenuto}</ActionsheetScrollView>
+          </ActionsheetContent>
+        </Actionsheet>
+      )}
     </>
   );
 }

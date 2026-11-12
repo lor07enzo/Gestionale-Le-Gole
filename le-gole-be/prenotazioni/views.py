@@ -2,7 +2,6 @@ from datetime import datetime
 
 from django.db import transaction
 from django.db.models import Count
-from django.http import HttpResponse
 from django.template.loader import render_to_string
 from django.utils import timezone
 from rest_framework import status, viewsets
@@ -11,7 +10,6 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.settings import api_settings
 from drf_spectacular.utils import extend_schema
-import weasyprint
 
 from backend import openapi
 
@@ -40,8 +38,13 @@ from .serializers import (
     DettaglioPadelPubblicoSerializer,
     StoricoTelefonoRichiestaSerializer,
 )
+from . import documenti
 from .throttling import StoricoTelefonoThrottle
 from .utils import calcola_disponibilita, calcola_disponibilita_padel
+
+# Usati sia dai PDF (`scarica_*`) sia dalle anteprime PNG (`anteprima_*`) di un documento cancellato.
+MSG_BIGLIETTO_CANCELLATO = "Il biglietto non è disponibile per le prenotazioni cancellate."
+MSG_RICEVUTA_CANCELLATA = "La ricevuta non è disponibile per gli ordini cancellati."
 
 TITOLI_NOTIFICA = {
     'PISCINA': '🏊 Nuova prenotazione piscina',
@@ -67,6 +70,16 @@ STORICO_TELEFONO_THROTTLES = [
     *api_settings.DEFAULT_THROTTLE_CLASSES,
     StoricoTelefonoThrottle,
 ]
+
+
+def _nome_file(tipo, prenotazione):
+    """
+    "biglietto-piscina-14-11-2026-10-30.pdf": tipo di documento, data e ora, non l'UUID della
+    prenotazione, che il cliente vedeva come una sigla senza senso nel nome del file. Stesso
+    formato del nome usato dall'app su Android/iOS (`nomeFileDocumento`, le-gole-fe/src/utils/biglietto.ts).
+    """
+    ora = prenotazione.ora.strftime('%H-%M') if prenotazione.ora else ''
+    return f"{tipo}-{prenotazione.data.strftime('%d-%m-%Y')}-{ora}.pdf"
 
 
 def _telefono_richiesto(request):
@@ -159,23 +172,46 @@ class PrenotazionePiscinaViewSet(viewsets.ModelViewSet):
 
         if prenotazione.stato == 'CANCELLED':
             return Response(
-                {"detail": "Il biglietto non è disponibile per le prenotazioni cancellate."},
+                {"detail": MSG_BIGLIETTO_CANCELLATO},
                 status=400
             )
 
-        context = {
+        return documenti.risposta_pdf(self._html_biglietto(prenotazione), _nome_file('biglietto-piscina', prenotazione))
+
+    @extend_schema(
+        summary='Anteprima PNG del biglietto (pubblico)',
+        responses={
+            openapi.PNG_200: openapi.RESPONSE_PNG,
+            400: openapi.errore('Prenotazione cancellata: nessun biglietto.'),
+            503: openapi.errore('Troppe richieste in coda: riprova tra qualche secondo.'),
+        },
+    )
+    @action(detail=True, methods=['get'], permission_classes=[AllowAny])
+    def anteprima_biglietto(self, request, pk=None):
+        """
+        Stessa pagina del PDF, resa come immagine: si mostra identica su web, Android e iOS senza
+        un visualizzatore PDF. Pubblico, l'UUID v4 della prenotazione funge da segreto.
+        GET /api/v1/prenotazioni/piscina/{id_prenotazione}/anteprima_biglietto/
+        """
+        prenotazione = self.get_object()
+
+        if prenotazione.stato == 'CANCELLED':
+            return Response(
+                {"detail": MSG_BIGLIETTO_CANCELLATO},
+                status=400
+            )
+
+        return documenti.risposta_png(request, self._html_biglietto(prenotazione))
+
+    @staticmethod
+    def _html_biglietto(prenotazione):
+        # Le postazioni entrano nell'HTML: quando lo staff ne assegna una, cambia l'hash e la
+        # cache dei documenti rigenera biglietto e anteprima da sola.
+        return render_to_string('ticket_piscina.html', {
             'prenotazione': prenotazione,
-            'cliente': prenotazione.cliente_id
-        }
-
-        html_string = render_to_string('ticket_piscina.html', context)
-        html = weasyprint.HTML(string=html_string)
-        pdf = html.write_pdf()
-
-        response = HttpResponse(pdf, content_type='application/pdf')
-        response['Content-Disposition'] = f'attachment; filename="ticket_{prenotazione.id}.pdf"'
-
-        return response
+            'cliente': prenotazione.cliente_id,
+            'postazioni': prenotazione.postazioni_assegnate(),
+        })
 
     @extend_schema(
         summary='Disponibilita residua del giorno (pubblico)',
@@ -384,27 +420,47 @@ class PrenotazioneAsportoViewSet(viewsets.ModelViewSet):
 
         if prenotazione.stato == 'CANCELLED':
             return Response(
-                {"detail": "La ricevuta non è disponibile per gli ordini cancellati."},
+                {"detail": MSG_RICEVUTA_CANCELLATA},
                 status=400
             )
 
-        context = {
+        return documenti.risposta_pdf(self._html_ricevuta(prenotazione), _nome_file('ricevuta-asporto', prenotazione))
+
+    @extend_schema(
+        summary='Anteprima PNG della ricevuta (pubblico)',
+        responses={
+            openapi.PNG_200: openapi.RESPONSE_PNG,
+            400: openapi.errore('Ordine cancellato: nessuna ricevuta.'),
+            503: openapi.errore('Troppe richieste in coda: riprova tra qualche secondo.'),
+        },
+    )
+    @action(detail=True, methods=['get'], permission_classes=[AllowAny])
+    def anteprima_ricevuta(self, request, pk=None):
+        """
+        Stessa pagina del PDF della ricevuta, resa come immagine (vedi
+        PrenotazionePiscinaViewSet.anteprima_biglietto).
+        GET /api/v1/prenotazioni/asporto/{id_prenotazione}/anteprima_ricevuta/
+        """
+        prenotazione = self.get_object()
+
+        if prenotazione.stato == 'CANCELLED':
+            return Response(
+                {"detail": MSG_RICEVUTA_CANCELLATA},
+                status=400
+            )
+
+        return documenti.risposta_png(request, self._html_ricevuta(prenotazione))
+
+    @staticmethod
+    def _html_ricevuta(prenotazione):
+        return render_to_string('ricevuta_asporto.html', {
             'prenotazione': prenotazione,
             'cliente': prenotazione.cliente_id,
             # select_related sul prodotto: senza, il template genererebbe una query per riga
             # (voce.prodotto.nome) invece di una sola per l'intero ordine.
             'voci': prenotazione.voci.select_related('prodotto').all(),
             'totale': prenotazione.totale,
-        }
-
-        html_string = render_to_string('ricevuta_asporto.html', context)
-        html = weasyprint.HTML(string=html_string)
-        pdf = html.write_pdf()
-
-        response = HttpResponse(pdf, content_type='application/pdf')
-        response['Content-Disposition'] = f'attachment; filename="ricevuta_{prenotazione.id}.pdf"'
-
-        return response
+        })
 
     @extend_schema(
         summary='Dettaglio di un ordine asporto, righe incluse (pubblico)',
@@ -652,24 +708,46 @@ class PrenotazionePadelViewSet(viewsets.ModelViewSet):
 
         if prenotazione.stato == 'CANCELLED':
             return Response(
-                {"detail": "Il biglietto non è disponibile per le prenotazioni cancellate."},
+                {"detail": MSG_BIGLIETTO_CANCELLATO},
                 status=400,
             )
 
-        context = {
+        return documenti.risposta_pdf(self._html_biglietto(prenotazione), _nome_file('biglietto-padel', prenotazione))
+
+    @extend_schema(
+        summary='Anteprima PNG del biglietto della partita (pubblico)',
+        responses={
+            openapi.PNG_200: openapi.RESPONSE_PNG,
+            400: openapi.errore('Partita cancellata: nessun biglietto.'),
+            503: openapi.errore('Troppe richieste in coda: riprova tra qualche secondo.'),
+        },
+    )
+    @action(detail=True, methods=['get'], permission_classes=[AllowAny])
+    def anteprima_biglietto(self, request, pk=None):
+        """
+        Stessa pagina del PDF, resa come immagine (vedi
+        PrenotazionePiscinaViewSet.anteprima_biglietto).
+        GET /api/v1/prenotazioni/padel/{id}/anteprima_biglietto/
+        """
+        prenotazione = self.get_object()
+
+        if prenotazione.stato == 'CANCELLED':
+            return Response(
+                {"detail": MSG_BIGLIETTO_CANCELLATO},
+                status=400,
+            )
+
+        return documenti.risposta_png(request, self._html_biglietto(prenotazione))
+
+    @staticmethod
+    def _html_biglietto(prenotazione):
+        return render_to_string('biglietto_padel.html', {
             'prenotazione': prenotazione,
             'cliente': prenotazione.cliente_id,
             # select_related sulla racchetta: senza, il template genererebbe una query per riga.
             'noleggi': prenotazione.noleggi.select_related('racchetta').all(),
             'totale': prenotazione.totale,
-        }
-
-        html_string = render_to_string('biglietto_padel.html', context)
-        pdf = weasyprint.HTML(string=html_string).write_pdf()
-
-        response = HttpResponse(pdf, content_type='application/pdf')
-        response['Content-Disposition'] = f'attachment; filename="padel_{prenotazione.id}.pdf"'
-        return response
+        })
 
     @extend_schema(
         summary='Dettaglio di una partita padel (pubblico)',
@@ -822,10 +900,14 @@ class OccupazionePostazioneViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         # Un chiamante anonimo non può registrare un check-in mai avvenuto ('arrivato' forzato).
+        # Il nome mostrato sulla mappa staff viene dal cliente della prenotazione, non dal payload:
+        # "Riprenota" conosce solo il nome abbreviato del dettaglio pubblico ("Mario R.").
         request = self.request
         is_richiesta_pubblica = not (request.user and request.user.is_authenticated)
         if is_richiesta_pubblica:
-            serializer.save(arrivato=False)
+            prenotazione = serializer.validated_data.get('prenotazione')
+            extra = {'cliente_nome': prenotazione.cliente_id.nome} if prenotazione else {}
+            serializer.save(arrivato=False, **extra)
         else:
             serializer.save()
 

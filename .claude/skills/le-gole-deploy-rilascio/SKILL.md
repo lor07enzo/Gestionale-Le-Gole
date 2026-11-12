@@ -17,6 +17,7 @@ Ogni deploy in produzione o pubblicazione su store è visibile a tutti: **chiedi
 - Niente `$` nei valori di `.env` (Docker Compose li interpola in silenzio). Verifica con `docker compose config`.
 - Variabili segrete/variabili su Render sono `sync: false`; aggiungile anche a `.env.example` e `render.yaml`.
 - Creare un superuser in produzione: `createsuperuser` dal terminale locale con le `DB_*` di Supabase esportate nella shell (vincono su `.env`).
+- Le migrazioni girano da sole all'avvio del container (`CMD`): una data migration che modifica dati reali (es. `users/0003`, telefoni) va preceduta da backup Supabase e da un'anteprima in sola lettura lanciata dal terminale locale con le `DB_*` di Supabase esportate (`manage.py anteprima_telefoni`).
 - Render free dorme dopo 15 minuti (503 con `Retry-After` al risveglio). Gunicorn `GUNICORN_WORKERS=2`, `--threads 4`.
 
 ## Frontend web (Netlify)
@@ -37,13 +38,17 @@ Ogni deploy in produzione o pubblicazione su store è visibile a tutti: **chiedi
 - `.easignore` alla radice del repo: su Windows eas-cli ignora i `.gitignore` annidati; con `.easignore` non legge nessun `.gitignore`, quindi ogni nuovo file locale/segreto va aggiunto lì a mano. **Non** escludere `le-gole-fe/.env.production` né `le-gole-fe/google-services.json`. Ispeziona con `npx eas-cli build:inspect --platform android --profile production --stage archive --output <dir>`.
 - R8 attivo (`expo-build-properties`): un crash solo in release si corregge con `android.extraProguardRules`, non disattivando R8. Tenere allineate le versioni Expo (`npx expo install --check`).
 - Icone: `icon-appstore.png` (1024, RGB senza alpha), `icon-adaptive-android.png` (logo al 60%, safe zone), `favicon.png`, `notification-icon.png` (bianca su trasparente, quadrata 96). Logo nero/bianco per UI chiara/scura.
-- iOS: `supportsTablet: false`, `ITSAppUsesNonExemptEncryption: false`; manca ancora account Apple Developer e primo build.
+- iOS: `supportsTablet: false`, `ITSAppUsesNonExemptEncryption: false`, `CFBundleAllowMixedLocalizations` + `locales.it` (`le-gole-fe/locales/it.json`: nome e permessi in italiano). Senza localizzazioni nel binario Apple elenca solo "EN" tra le lingue dello store; serve nuova build, non basta l'OTA.
+- **iOS 1.0 online dal 6 novembre 2026**, solo Italia, gratis, iOS ≥ 16.4, Apple ID `6828014162`. Link canonico: `https://apps.apple.com/it/app/le-gole/id6828014162` (con `?l=it` per l'interfaccia web in italiano).
+  - Il pulsante "Visualizza sull'App Store" di App Store Connect apre `/us` → pagina di errore se la disponibilità è solo Italia: normale, usare `/it`.
+  - Dopo "Pronta per la distribuzione" la ricerca per nome e l'API iTunes (`itunes.apple.com/lookup?id=…&country=it`) possono impiegare 1-3 giorni; il link diretto funziona prima. Verifica senza iPhone: `lookup?bundleId=com.osterialegole.legole&country=it` (`resultCount` 1 = online).
+  - Prima di impostare `APP_STORE_URL_IOS` su Render controlla che la versione `expo.version` dell'ultima build iOS caricata sia ≥ `APP_VERSIONE_MINIMA` (la 1.0 su store potrebbe riportare una versione più bassa): altrimenti gli utenti iOS verrebbero bloccati senza nulla da scaricare.
 - EAS esegue `npm ci --include=dev`: niente tool pesanti nelle devDependencies. `netlify-cli` (→ `ipx` → `sharp`) faceva fallire la build iOS (sharp compilato da sorgente); ora si usa `npx netlify-cli`.
 - Avvisi Play Console su API edge-to-edge deprecate vengono da librerie terze: nessuna azione.
 - `expo-dev-client` aggiunto per i development build (push e deep link non funzionano in Expo Go).
 
 ## Versione app e aggiornamento obbligatorio
-1. Alza `expo.version` in `app.json` (minor per release pubbliche, patch durante il test chiuso; attuale 1.2.2). È il solo numero confrontato.
+1. Alza `expo.version` in `app.json` (minor per release pubbliche, patch durante il test chiuso; attuale 1.2.3; tienilo allineato a `package.json`). È il solo numero confrontato.
 2. `eas build` + pubblicazione sugli store.
 3. **Solo dopo** che è scaricabile: imposta `APP_VERSIONE_MINIMA` su Render (alzarla prima blocca utenti senza nulla da scaricare). `APP_STORE_URL_IOS` vuoto = nessun blocco su iOS.
 

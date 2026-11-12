@@ -25,6 +25,8 @@ import { ClienteFooter } from '../../../src/components/cliente/ClienteFooter';
 import { BackButton } from '../../../src/components/cliente/BackButton';
 import { ConfermaOrdineAsporto, type RigaRiepilogoOrdineAsporto } from '../../../src/components/cliente/ConfermaOrdineAsporto';
 import { useScaricaPdf } from '../../../src/hooks/useScaricaPdf';
+import { nomeFileDocumento } from '../../../src/utils/biglietto';
+import { TelefonoInput } from '../../../src/components/shared/TelefonoInput';
 import { PickerOrarioAsporto, type StatoSlot } from '../../../src/components/shared/PickerOrarioAsporto';
 import { useCarrelloAsporto } from '../../../src/context/CarrelloAsportoContext';
 import { descrizioneOrari, getFinestraAttiva, residuoPrenotazioni } from '../../../src/utils/asporto';
@@ -74,6 +76,8 @@ type FormState = {
 type RiepilogoOrdine = {
   righe: RigaRiepilogoOrdineAsporto[];
   totale: number;
+  /** Data del ritiro "YYYY-MM-DD", dal server: serve al nome del file della ricevuta. */
+  data: string;
   orario: string;
   nome: string;
   prenotazioneId: string;
@@ -938,6 +942,7 @@ export default function ClienteAsportoScreen() {
           subtotale: line.quantita * (Number.parseFloat(line.prodotto.prezzo) || 0),
         })),
         totale: totalePrezzo,
+        data: prenotazione.data,
         orario: form.orario.trim(),
         nome: form.nome.trim(),
         prenotazioneId: prenotazione.id,
@@ -952,7 +957,12 @@ export default function ClienteAsportoScreen() {
   };
 
   const handleScaricaRicevuta = () => {
-    if (riepilogo) download.scarica(getRicevutaUrl(riepilogo.prenotazioneId), riepilogo.prenotazioneId, 'ricevuta');
+    if (riepilogo) {
+      void download.scarica(
+        getRicevutaUrl(riepilogo.prenotazioneId),
+        nomeFileDocumento('ricevuta-asporto', riepilogo.data, riepilogo.orario)
+      );
+    }
   };
 
   if (isLoading) {
@@ -981,6 +991,7 @@ export default function ClienteAsportoScreen() {
         orario={riepilogo.orario}
         righe={riepilogo.righe}
         totale={riepilogo.totale}
+        prenotazioneId={riepilogo.prenotazioneId}
         isDownloading={download.isDownloading}
         onScaricaRicevuta={handleScaricaRicevuta}
         onTornaHome={() => router.replace('/cliente')}
@@ -1080,12 +1091,12 @@ export default function ClienteAsportoScreen() {
     <ScrollView
       ref={scrollViewRef}
       className="flex-1 bg-background"
-      contentContainerClassName="px-4 py-6 md:px-8 md:py-10"
+      contentContainerClassName="mx-auto w-full max-w-5xl grow px-4 py-6 md:px-8 md:py-10"
       onScroll={handleScrollNative}
       scrollEventThrottle={100}
       onContentSizeChange={handleContentSizeChangeNative}
     >
-      <VStack space="lg" className="w-full">
+      <VStack space="lg" className="w-full grow">
         <VStack space="xs">
           <Heading size="xl">Asporto</Heading>
           <Text size="sm" className="text-muted-foreground">
@@ -1398,14 +1409,7 @@ export default function ClienteAsportoScreen() {
                         *
                       </Text>
                     </HStack>
-                    <Input>
-                      <InputField
-                        keyboardType="phone-pad"
-                        placeholder="Es. 333 1234567"
-                        value={form.telefono}
-                        onChangeText={setField('telefono')}
-                      />
-                    </Input>
+                    <TelefonoInput value={form.telefono} onChangeText={setField('telefono')} />
                     <Text size="2xs" className="text-sky-900/60">
                       📌 Usa sempre lo stesso numero: ti aiuta a ritrovare prenotazioni e preferenze.
                     </Text>
@@ -1522,7 +1526,8 @@ export default function ClienteAsportoScreen() {
           borderBottomColor: '#e5e5e5',
         }}
       >
-        {contenutoBarra}
+        {/* Stessa larghezza massima del contenuto: su un tablet largo la barra resta allineata. */}
+        <Box className="mx-auto w-full max-w-5xl">{contenutoBarra}</Box>
       </Box>
     ) : null}
     <FiltriSheet

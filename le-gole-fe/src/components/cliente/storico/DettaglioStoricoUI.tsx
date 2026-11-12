@@ -25,7 +25,9 @@ import type { StatoPrenotazione } from '../../../services/prenotazioni';
 // (app/cliente/storico/{piscina,padel,asporto}/[id].tsx): stessa intestazione, stessa card
 // riepilogativa, stesso pannello "Riprenota". Ogni pagina fornisce solo i dati del proprio servizio.
 
-const SCROLL_CONTENT = 'px-4 py-6 md:px-8 md:py-10';
+// `mx-auto max-w-5xl` qui e non nel layout cliente: lo ScrollView resta a tutta larghezza e la
+// barra di scorrimento sta sul bordo della finestra (vedi app/cliente/_layout.tsx).
+const SCROLL_CONTENT = 'mx-auto w-full max-w-5xl grow px-4 py-6 md:px-8 md:py-10';
 
 export function DettaglioHeader({ titolo, sottotitolo }: Readonly<{ titolo: string; sottotitolo: string }>) {
   return (
@@ -58,7 +60,7 @@ export function DettaglioLoading() {
 export function DettaglioErrore({ header, messaggio }: Readonly<{ header: React.ReactNode; messaggio: string }>) {
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName={SCROLL_CONTENT}>
-      <VStack space="lg" className="w-full">
+      <VStack space="lg" className="w-full grow">
         {header}
         <Text size="sm" className="text-center text-destructive">
           {messaggio}

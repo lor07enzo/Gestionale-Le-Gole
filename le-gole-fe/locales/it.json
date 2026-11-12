@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Le Gole",
+    "NSCameraUsageDescription": "Le Gole ha bisogno della fotocamera per scattare la foto di un prodotto.",
+    "NSPhotoLibraryUsageDescription": "Le Gole ha bisogno di accedere alle tue foto per allegare l'immagine di un prodotto."
+  }
+}

@@ -58,16 +58,15 @@ export default function ClienteLayout() {
           }}
           settings={{ icon: renderPaperIcon }}
         >
-          {/* Contenitore centrato (2026-09-04): l'Area Cliente non ne aveva alcuno, quindi su
-              tablet e desktop ogni pagina si stirava per l'intera larghezza dello schermo — righe
-              di testo lunghissime e card enormi. `max-w-5xl` (1024px) invece del `max-w-6xl` dello
-              staff: qui il contenuto è più editoriale (hero, avvisi, form) e regge peggio righe
-              molto lunghe, ma resta comunque abbastanza largo per le due colonne del flusso di
-              prenotazione piscina (app/cliente/piscina/[inventarioId].tsx). */}
+          {/* Nessun contenitore centrato qui: lo scroll deve occupare tutta la larghezza, così su
+              schermi grandi la barra di scorrimento sta sul bordo della finestra e non a metà
+              pagina (con un `max-w-5xl` attorno a `<Slot />` lo ScrollView di ogni pagina era
+              largo 1024px e la barra compariva a destra del contenuto). Il limite di larghezza
+              sta nel contenuto di ogni ScrollView: `mx-auto w-full max-w-5xl` nel
+              `contentContainerClassName`. 1024px e non i 1152 dello staff: qui il contenuto è
+              più editoriale (hero, avvisi, form) e regge peggio righe molto lunghe. */}
           <Box className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-            <Box className="mx-auto w-full max-w-5xl flex-1">
-              <Slot />
-            </Box>
+            <Slot />
           </Box>
         </Paper.PaperProvider>
       ) : (

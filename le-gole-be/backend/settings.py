@@ -162,6 +162,13 @@ CACHES = {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
         'LOCATION': 'throttle_cache',
     },
+    # PDF e anteprime PNG già generati (prenotazioni/documenti.py). In memoria e per-processo di
+    # proposito; MAX_ENTRIES tiene il tetto a poche decine di MB per worker.
+    'documenti': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'documenti',
+        'OPTIONS': {'MAX_ENTRIES': 200},
+    },
 }
 
 REST_FRAMEWORK = {

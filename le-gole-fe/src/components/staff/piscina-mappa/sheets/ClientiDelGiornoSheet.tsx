@@ -26,6 +26,7 @@ import {
 } from '../../../../utils/piscinaMappa';
 import type { ClienteDelGiornoEntry } from '../../../../types/piscinaMappa';
 import type { PrenotazionePiscina } from '../../../../services/prenotazioni';
+import { formatTelefono } from '../../../../utils/telefono';
 
 function ClienteDelGiornoRow({
   entry,
@@ -110,7 +111,7 @@ function ClienteDelGiornoRow({
               ) : null}
             </HStack>
             <Text size="xs" className="text-muted-foreground">
-              {p.cliente_telefono}
+              {formatTelefono(p.cliente_telefono)}
             </Text>
             {p.note ? (
               <Text size="xs" className="italic text-sky-900/70">

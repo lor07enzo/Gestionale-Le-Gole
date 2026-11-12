@@ -14,6 +14,7 @@ import {
 import { usePiscinaMappaData } from '../../../../context/PiscinaMappaDataContext';
 import { usePiscinaSheets } from '../../../../context/PiscinaSheetsContext';
 import { formatDisplayDate, remainingForTipo } from '../../../../utils/piscinaMappa';
+import { formatTelefono } from '../../../../utils/telefono';
 
 export function ClientPickerSheet() {
   const { selectedDate, remainingByPrenotazione } = usePiscinaMappaData();
@@ -47,7 +48,7 @@ export function ClientPickerSheet() {
                   <VStack className="flex-1">
                     <ActionsheetItemText className="font-semibold">{p.cliente_nome}</ActionsheetItemText>
                     <Text size="xs" className="text-muted-foreground">
-                      {p.cliente_telefono}
+                      {formatTelefono(p.cliente_telefono)}
                     </Text>
                   </VStack>
                   <Text size="xs" className="text-sky-700">

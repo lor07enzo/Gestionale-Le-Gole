@@ -16,10 +16,10 @@ describe('useScaricaPdf', () => {
     const { result } = await renderHook(() => useScaricaPdf('Errore!'));
 
     await act(async () => {
-      await result.current.scarica('https://api/x.pdf', 'p1', 'ricevuta');
+      await result.current.scarica('https://api/x.pdf', 'ricevuta-asporto-14-11-2026-20-00');
     });
 
-    expect(apriBigliettoPdf).toHaveBeenCalledWith('https://api/x.pdf', 'p1', 'ricevuta');
+    expect(apriBigliettoPdf).toHaveBeenCalledWith('https://api/x.pdf', 'ricevuta-asporto-14-11-2026-20-00');
     expect(result.current.isDownloading).toBe(false);
     expect(result.current.error).toBeNull();
   });

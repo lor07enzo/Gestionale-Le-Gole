@@ -4,9 +4,8 @@ import { HStack } from '@/components/ui/hstack';
 import { VStack } from '@/components/ui/vstack';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
-import { Input, InputField, InputIcon, InputSlot } from '@/components/ui/input';
+import { TelefonoInput } from '../shared/TelefonoInput';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
-import { PhoneIcon } from '@/components/ui/icon';
 import { getStoricoAsportoPerTelefono, getStoricoPiscinaPerTelefono } from '../../services/prenotazioni';
 import { getStoricoPadelPerTelefono } from '../../services/padel';
 import { haPrenotazioni, salvaStoricoCliente, type StoricoCliente } from '../../utils/storicoSessione';
@@ -15,6 +14,10 @@ function messaggioErrore(error: unknown): string {
   const status = (error as { response?: { status?: number } })?.response?.status;
   if (status === 429) {
     return 'Hai fatto troppe ricerche in poco tempo. Riprova tra qualche minuto.';
+  }
+  // Il backend rifiuta ciò che non è un numero (users/telefono.py), ad es. lettere o poche cifre.
+  if (status === 400) {
+    return 'Numero di telefono non valido. Controlla di averlo scritto per intero.';
   }
   return 'Impossibile completare la ricerca. Riprova.';
 }
@@ -88,18 +91,12 @@ export function StoricoPrenotazioniSearch({
       </Text>
 
       <HStack space="sm" className="items-start">
-        <Input className="flex-1">
-          <InputSlot className="pl-3">
-            <InputIcon as={PhoneIcon} className="text-sky-400" />
-          </InputSlot>
-          <InputField
-            keyboardType="phone-pad"
-            placeholder="Numero di telefono"
-            value={telefono}
-            onChangeText={handleChangeTelefono}
-            onSubmitEditing={handleSearch}
-          />
-        </Input>
+        <TelefonoInput
+          className="flex-1"
+          value={telefono}
+          onChangeText={handleChangeTelefono}
+          onSubmitEditing={handleSearch}
+        />
         <Button onPress={handleSearch} disabled={isSearching} isDisabled={isSearching}>
           {isSearching ? <ButtonSpinner /> : <ButtonText>Cerca</ButtonText>}
         </Button>

@@ -56,6 +56,7 @@ import { slotTuttiITurni } from '../../../utils/asporto';
 import { formatPrezzo } from '../../../utils/prezzi';
 import { extractErrorMessage } from '../../../utils/errors';
 import { PickerOrarioAsporto } from '../../shared/PickerOrarioAsporto';
+import { formatTelefono } from '../../../utils/telefono';
 
 const nessunoSpento = () => null;
 
@@ -605,7 +606,7 @@ export function OrdineRow({
               <HStack space="xs" className="items-center">
                 <Icon as={PhoneIcon} size="2xs" className="text-sky-600" />
                 <Text size="xs" className="text-sky-900/70">
-                  {ordine.cliente_telefono}
+                  {formatTelefono(ordine.cliente_telefono)}
                 </Text>
               </HStack>
             ) : null}

@@ -15,9 +15,9 @@ export default function AreaClienteScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="px-4 py-6 md:px-8 md:py-10"
+      contentContainerClassName="mx-auto w-full max-w-5xl grow px-4 py-6 md:px-8 md:py-10"
     >
-      <VStack space="lg" className="w-full">
+      <VStack space="lg" className="w-full grow">
         <Box className="w-full overflow-hidden rounded-3xl border border-sky-200 bg-sky-100 p-6 md:p-8">
           <HStack space="sm" className="items-center">
             <Box className="relative z-0 h-20 w-20 items-center justify-center overflow-hidden rounded-full">
@@ -38,9 +38,8 @@ export default function AreaClienteScreen() {
             </VStack>
           </HStack>
           <Text size="sm" className="mt-4 text-sky-900/80">
-            Da qui potrai consultare e prenotare i servizi de Le Gole: piscina, ristorante,
-            asporto e padel, tutto in un unico posto. Scegli un servizio tra quelli qui sotto — le
-            card non ancora attive saranno disponibili a breve.
+            Da qui potrai consultare e prenotare i servizi de Le Gole: piscina, asporto e padel,
+            tutto in un unico posto. Scegli un servizio tra quelli qui sotto.
           </Text>
         </Box>
 

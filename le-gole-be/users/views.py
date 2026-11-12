@@ -12,6 +12,7 @@ from django.utils.http import urlsafe_base64_decode
 from backend import openapi
 from .models import Cliente, DispositivoStaff
 from .permissions import IsSuperUser
+from .telefono import pulisci_ricerca_telefono, sembra_un_telefono
 from .serializers import (
     UtenteSerializer,
     UtenteCreateSerializer,
@@ -325,7 +326,10 @@ class ClienteViewSet(viewsets.ModelViewSet):
         queryset = super().get_queryset()
         search = self.request.query_params.get('search', '').strip()
         if search:
-            queryset = queryset.filter(Q(nome__icontains=search) | Q(telefono__icontains=search))
+            # I numeri sono salvati senza separatori ("+393334528903"): una ricerca che sembra un
+            # telefono ("333 452") si pulisce allo stesso modo, altrimenti non troverebbe nulla.
+            telefono = pulisci_ricerca_telefono(search) if sembra_un_telefono(search) else search
+            queryset = queryset.filter(Q(nome__icontains=search) | Q(telefono__icontains=telefono))
         return queryset
 
     def create(self, request, *args, **kwargs):

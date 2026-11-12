@@ -241,6 +241,11 @@ export function getBigliettoPadelUrl(prenotazioneId: string): string {
   return `${API_BASE_URL}${PRENOTAZIONI_PATH}${prenotazioneId}/scarica_biglietto/`;
 }
 
+// Anteprima PNG dello stesso biglietto, resa dal backend (vedi getAnteprimaBigliettoUrl, piscina).
+export function getAnteprimaBigliettoPadelUrl(prenotazioneId: string): string {
+  return `${API_BASE_URL}${PRENOTAZIONI_PATH}${prenotazioneId}/anteprima_biglietto/`;
+}
+
 // "Le mie prenotazioni": stessi serializer pubblici ridotti di piscina/asporto
 // (services/prenotazioni.ts), niente telefono/note/cliente_id nell'elenco.
 export type StoricoPadel = Pick<

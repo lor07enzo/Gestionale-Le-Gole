@@ -2,7 +2,7 @@
   "expo": {
     "name": "Le Gole",
     "slug": "legole",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "scheme": "legole",
     "orientation": "default",
     "icon": "./assets/icon-appstore.png",
@@ -11,8 +11,12 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.osterialegole.legole",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true
       }
+    },
+    "locales": {
+      "it": "./locales/it.json"
     },
     "android": {
       "package": "com.osterialegole.legole",

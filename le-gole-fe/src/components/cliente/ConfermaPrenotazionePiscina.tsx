@@ -1,3 +1,4 @@
+import { AnteprimaBiglietto } from './AnteprimaBiglietto';
 import { ConfermaLayout } from './ConfermaLayout';
 
 // Conferma condivisa tra il flusso di prenotazione self-service
@@ -7,6 +8,7 @@ export function ConfermaPrenotazionePiscina({
   nomeInventario,
   dataLabel,
   orario,
+  prenotazioneId,
   isDownloading,
   onScaricaBiglietto,
   onTornaHome,
@@ -15,6 +17,7 @@ export function ConfermaPrenotazionePiscina({
   nomeInventario: string;
   dataLabel: string;
   orario: string;
+  prenotazioneId?: string | null;
   isDownloading: boolean;
   onScaricaBiglietto: () => void;
   onTornaHome: () => void;
@@ -24,6 +27,7 @@ export function ConfermaPrenotazionePiscina({
     <ConfermaLayout
       titolo="Prenotazione confermata!"
       messaggio={`La tua prenotazione per ${nomeInventario} del ${dataLabel} alle ${orario} è confermata. Ti contatteremo al numero indicato solo in caso di necessità.`}
+      anteprima={<AnteprimaBiglietto tipo="piscina" prenotazioneId={prenotazioneId} />}
       testoDownload="🎫 Scarica il biglietto e mostralo in biglietteria: riporta il riepilogo della tua prenotazione, già confermata."
       etichettaDownload="Scarica biglietto (PDF)"
       isDownloading={isDownloading}

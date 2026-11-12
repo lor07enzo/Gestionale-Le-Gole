@@ -1,1 +1,16 @@
 .coverage
+
+# Generati in locale da test e strumenti: mai nel repository (i .gitignore di le-gole-be e
+# le-gole-fe coprono le rispettive cartelle; questi valgono per tutto il repo).
+coverage*.xml
+htmlcov/
+node_modules/
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Impostazioni personali di Claude Code (quelle condivise restano in settings.json)
+.claude/settings.local.json
+**/.claude/settings.local.json

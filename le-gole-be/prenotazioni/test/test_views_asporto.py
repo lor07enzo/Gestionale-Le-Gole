@@ -1,3 +1,5 @@
+import datetime
+
 import pytest
 from django.urls import reverse
 from rest_framework import status
@@ -92,13 +94,17 @@ class TestCampiCalcolati:
 
 class TestScaricaRicevuta:
     def test_pubblico_genera_il_pdf_per_un_ordine_pending(self, api_client):
-        prenotazione = PrenotazioneAsportoFactory(stato="PENDING")
+        prenotazione = PrenotazioneAsportoFactory(
+            stato="PENDING", data=datetime.date(2026, 11, 14), ora=datetime.time(20, 0)
+        )
 
         response = api_client.get(reverse("prenotazione-asporto-scarica-ricevuta", args=[prenotazione.pk]))
 
         assert response.status_code == status.HTTP_200_OK
         assert response["Content-Type"] == "application/pdf"
-        assert f"ricevuta_{prenotazione.id}.pdf" in response["Content-Disposition"]
+        # Data e ora del ritiro nel nome del file, non l'UUID dell'ordine.
+        assert 'filename="ricevuta-asporto-14-11-2026-20-00.pdf"' in response["Content-Disposition"]
+        assert str(prenotazione.id) not in response["Content-Disposition"]
 
     def test_genera_il_pdf_anche_per_un_ordine_confirmed_senza_voci(self, api_client):
         prenotazione = PrenotazioneAsportoFactory(stato="CONFIRMED")

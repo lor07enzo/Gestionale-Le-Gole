@@ -24,7 +24,7 @@ def test_cliente_ha_pk_uuid_generata_automaticamente():
 
 def test_cliente_str_include_nome_e_telefono():
     cliente = ClienteFactory(nome="Luigi Verdi", telefono="3331234567")
-    assert str(cliente) == "Luigi Verdi - 3331234567"
+    assert str(cliente) == "Luigi Verdi - +393331234567"
 
 
 def test_dispositivo_staff_str_include_utente_e_piattaforma():

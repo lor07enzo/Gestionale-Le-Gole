@@ -1,5 +1,5 @@
 import pytest
-from django.core.cache import cache
+from django.core.cache import cache, caches
 
 
 @pytest.fixture(autouse=True)
@@ -31,3 +31,15 @@ def _clear_throttle_cache():
     cache.clear()
     yield
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _clear_documenti_cache():
+    """
+    PDF e anteprime sono in una cache dedicata (prenotazioni/documenti.py, alias 'documenti'):
+    senza svuotarla un test potrebbe vedere un documento generato da un altro test, e quelli che
+    contano le chiamate a WeasyPrint non sarebbero deterministici.
+    """
+    caches['documenti'].clear()
+    yield
+    caches['documenti'].clear()

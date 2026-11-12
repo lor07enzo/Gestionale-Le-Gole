@@ -61,9 +61,9 @@ export default function ClientePiscinaScreen() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="px-4 py-6 md:px-8 md:py-10"
+      contentContainerClassName="mx-auto w-full max-w-5xl grow px-4 py-6 md:px-8 md:py-10"
     >
-      <VStack space="lg" className="w-full">
+      <VStack space="lg" className="w-full grow">
         <VStack space="xs">
           <Heading size="xl">Piscina</Heading>
           <Text size="sm" className="text-muted-foreground">

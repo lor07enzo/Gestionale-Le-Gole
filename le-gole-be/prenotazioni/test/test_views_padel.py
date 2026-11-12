@@ -239,8 +239,11 @@ class TestStoricoTelefono:
     def test_telefono_parziale_non_matcha(self, api_client, cliente, configurazione_padel):
         PrenotazionePadelFactory(cliente_id=cliente)
 
-        response = api_client.post(STORICO_URL, {'telefono': cliente.telefono[:4]}, format='json')
+        # Abbastanza lungo da essere un numero valido (sotto le 6 cifre sarebbe già un 400), ma
+        # solo un pezzo di quello vero: deve restare un confronto esatto, mai parziale.
+        response = api_client.post(STORICO_URL, {'telefono': cliente.telefono[:8]}, format='json')
 
+        assert response.status_code == 200
         assert response.data == []
 
 
@@ -277,6 +280,14 @@ class TestScaricaBiglietto:
         assert response.status_code == 200
         assert response['Content-Type'] == 'application/pdf'
         assert response.content.startswith(b'%PDF')
+
+    def test_nome_file_con_data_e_ora_senza_uuid(self, api_client, configurazione_padel):
+        prenotazione = PrenotazionePadelFactory(data=datetime.date(2026, 11, 14), ora=datetime.time(18, 0))
+
+        response = api_client.get(reverse('prenotazione-padel-scarica-biglietto', args=[prenotazione.id]))
+
+        assert 'filename="biglietto-padel-14-11-2026-18-00.pdf"' in response['Content-Disposition']
+        assert str(prenotazione.id) not in response['Content-Disposition']
 
     def test_non_disponibile_per_una_prenotazione_cancellata(self, api_client, configurazione_padel):
         prenotazione = PrenotazionePadelFactory(stato='CANCELLED')

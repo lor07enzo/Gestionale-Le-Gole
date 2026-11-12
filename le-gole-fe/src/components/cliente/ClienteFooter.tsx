@@ -33,7 +33,7 @@ const ASSISTENZA = {
 
 const SOCIAL_LINKS = [
   { key: 'instagram', label: 'Instagram', Icon: InstagramIcon, url: 'https://instagram.com/osteria_legole' },
-  { key: 'facebook', label: 'Facebook', Icon: FacebookIcon, url: 'https://facebook.com/Osteria Le Gole' },
+  { key: 'facebook', label: 'Facebook', Icon: FacebookIcon, url: 'https://www.facebook.com/profile.php?id=61574780293568' },
   { key: 'whatsapp', label: 'WhatsApp', Icon: WhatsAppIcon, url: 'https://wa.me/393334528903' },
 ];
 
@@ -70,9 +70,11 @@ function FooterColumnLabel({ children }: Readonly<{ children: string }>) {
 
 export function ClienteFooter() {
   const anno = new Date().getFullYear();
+  // `mt-auto`: insieme a `grow` sul contenitore dello ScrollView e sul primo VStack della pagina,
+  // spinge il footer in fondo allo schermo quando il contenuto sopra è corto.
 
   return (
-    <Box className="-mb-6 mt-2 bg-[#332a18] p-6 md:-mb-10 md:p-8 native:-mx-4 web:relative web:left-1/2 web:w-screen web:-translate-x-1/2">
+    <Box className="-mb-6 mt-auto bg-[#332a18] p-6 md:-mb-10 md:p-8 native:-mx-4 web:relative web:left-1/2 web:w-screen web:-translate-x-1/2">
       <VStack space="lg" className="w-full">
         <VStack space="lg" className="w-full md:flex-row md:items-start md:justify-between">
           <VStack space="xs" className="md:max-w-[40%]">

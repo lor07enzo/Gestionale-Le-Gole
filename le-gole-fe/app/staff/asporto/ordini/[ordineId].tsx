@@ -126,7 +126,7 @@ export default function DettaglioOrdineAsportoScreen() {
 
   if (error || !ordine) {
     return (
-      <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6 md:px-8 md:py-10">
+      <ScrollView className="flex-1 bg-background" contentContainerClassName="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10">
         <VStack space="lg" className="w-full">
           <DettaglioOrdineHeader nome={undefined} />
           <Text size="sm" className="text-center text-destructive">
@@ -138,7 +138,7 @@ export default function DettaglioOrdineAsportoScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6 md:px-8 md:py-10">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10">
       <VStack space="lg" className="w-full">
         <DettaglioOrdineHeader nome={ordine.cliente_nome} />
 

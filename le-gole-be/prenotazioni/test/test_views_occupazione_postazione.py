@@ -4,7 +4,7 @@ from rest_framework import status
 
 from struttura.test.factories import PostazioneFactory
 
-from .factories import OccupazionePostazioneFactory
+from .factories import OccupazionePostazioneFactory, PrenotazionePiscinaFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -174,6 +174,45 @@ class TestArrivato:
 
         assert response.status_code == status.HTTP_201_CREATED
         assert response.data["arrivato"] is False
+
+    def test_richiesta_anonima_prende_il_nome_dal_cliente_della_prenotazione(self, api_client, inventario):
+        # "Riprenota" conosce solo il nome abbreviato del dettaglio pubblico: sulla mappa staff
+        # deve comparire quello completo.
+        prenotazione = PrenotazionePiscinaFactory(inventario=inventario, cliente_id__nome="Mario Rossi")
+        postazione = PostazioneFactory(inventario=inventario)
+
+        response = api_client.post(
+            reverse("occupazione-postazione-list"),
+            {
+                "postazione": str(postazione.pk),
+                "data": str(prenotazione.data),
+                "prenotazione": str(prenotazione.pk),
+                "cliente_nome": "Mario R.",
+                "orario_arrivo_previsto": "12:00",
+            },
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["cliente_nome"] == "Mario Rossi"
+
+    def test_lo_staff_sceglie_il_nome_liberamente(self, auth_client, inventario):
+        prenotazione = PrenotazionePiscinaFactory(inventario=inventario, cliente_id__nome="Mario Rossi")
+        postazione = PostazioneFactory(inventario=inventario)
+
+        response = auth_client.post(
+            reverse("occupazione-postazione-list"),
+            {
+                "postazione": str(postazione.pk),
+                "data": str(prenotazione.data),
+                "prenotazione": str(prenotazione.pk),
+                "cliente_nome": "Famiglia Rossi",
+                "orario_arrivo_previsto": "12:00",
+            },
+            format="json",
+        )
+
+        assert response.data["cliente_nome"] == "Famiglia Rossi"
 
 
 class TestFiltri:

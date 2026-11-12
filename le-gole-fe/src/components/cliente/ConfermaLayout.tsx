@@ -11,6 +11,8 @@ type ConfermaLayoutProps = {
   messaggio: React.ReactNode;
   /** Riquadro opzionale tra la conferma e il download (es. il riepilogo righe dell'asporto). */
   children?: React.ReactNode;
+  /** Anteprima del documento (`AnteprimaBiglietto`), tra il riquadro opzionale e il download. */
+  anteprima?: React.ReactNode;
   testoDownload: string;
   etichettaDownload: string;
   isDownloading: boolean;
@@ -29,6 +31,7 @@ export function ConfermaLayout({
   titolo,
   messaggio,
   children,
+  anteprima,
   testoDownload,
   etichettaDownload,
   isDownloading,
@@ -37,8 +40,8 @@ export function ConfermaLayout({
   onTornaHome,
 }: Readonly<ConfermaLayoutProps>) {
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6 md:px-8 md:py-10">
-      <VStack space="lg" className="w-full">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="mx-auto w-full max-w-5xl grow px-4 py-6 md:px-8 md:py-10">
+      <VStack space="lg" className="w-full grow">
         <Box className="w-full max-w-md items-center self-center rounded-3xl border border-emerald-200 bg-emerald-50 p-8">
           <Text size="3xl">✅</Text>
           <Heading size="lg" className="mt-2 text-center text-emerald-900">
@@ -50,6 +53,8 @@ export function ConfermaLayout({
         </Box>
 
         {children}
+
+        {anteprima}
 
         <Box className="w-full max-w-md self-center rounded-2xl border border-sky-200 bg-sky-100 p-5">
           <Text size="sm" className="text-center text-sky-900">

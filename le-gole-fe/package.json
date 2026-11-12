@@ -1,6 +1,6 @@
 {
   "name": "le-gole-fe",
-  "version": "1.0.0",
+  "version": "1.2.3",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/html-elements": "^0.12.5",

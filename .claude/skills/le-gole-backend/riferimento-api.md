@@ -27,11 +27,11 @@ Legenda permessi: **P** pubblico (AllowAny), **S** staff (IsAuthenticated), **SU
 ## prenotazioni (`prenotazioni/`)
 | Endpoint | Note |
 |---|---|
-| `piscina/` | create P; `disponibilita/` P (residui + `pieno`); `conteggi/` S; `recenti/` S; `storico_telefono/` P **POST** `{telefono}`; `{id}/dettaglio_pubblico/` P; `{id}/scarica_biglietto/` P |
-| `occupazioni-postazione/` | create P (forza `arrivato=False` anonimo); `occupate/` P (solo id) |
+| `piscina/` | create P; `disponibilita/` P (residui + `pieno`); `conteggi/` S; `recenti/` S; `storico_telefono/` P **POST** `{telefono}`; `{id}/dettaglio_pubblico/` P (include `postazioni` assegnate: id, tipo, numero); `{id}/scarica_biglietto/` P; `{id}/anteprima_biglietto/` P (PNG) |
+| `occupazioni-postazione/` | create P (anonimo: forza `arrivato=False` e, se c'è `prenotazione`, `cliente_nome` dal suo cliente); `occupate/` P (solo id) |
 | `giorni-pieni/` (S) + `calendario/` P | blocco manuale self-service piscina |
-| `asporto/` | create P; `recenti/`, `conteggi/` S; `prenotazioni_per_orario/` P; `storico_telefono/` P POST; `{id}/dettaglio_pubblico/` (include `voci`); `{id}/scarica_ricevuta/` P |
-| `padel/` | create P; `disponibilita/` P; `conteggi/`, `recenti/` S; `storico_telefono/` P POST; `dettaglio_pubblico`, `scarica_biglietto` P |
+| `asporto/` | create P; `recenti/`, `conteggi/` S; `prenotazioni_per_orario/` P; `storico_telefono/` P POST; `{id}/dettaglio_pubblico/` (include `voci`); `{id}/scarica_ricevuta/` P; `{id}/anteprima_ricevuta/` P (PNG) |
+| `padel/` | create P; `disponibilita/` P; `conteggi/`, `recenti/` S; `storico_telefono/` P POST; `dettaglio_pubblico`, `scarica_biglietto`, `anteprima_biglietto` (PNG) P |
 | `noleggi-racchetta/` | create P, prezzo snapshot server-side |
 
 ## menu (`menu/`)

@@ -5,6 +5,7 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { Input, InputField } from '@/components/ui/input';
 import { Icon, PhoneIcon } from '@/components/ui/icon';
+import { TelefonoInput } from '../shared/TelefonoInput';
 
 export function EtichettaCampo({
   icona,
@@ -69,9 +70,7 @@ export function DatiClienteCard({
         <EtichettaCampo icona={<Icon as={PhoneIcon} size="sm" className="text-sky-700" />} obbligatorio>
           Telefono
         </EtichettaCampo>
-        <Input>
-          <InputField keyboardType="phone-pad" placeholder="Es. 333 1234567" value={telefono} onChangeText={onChangeTelefono} />
-        </Input>
+        <TelefonoInput value={telefono} onChangeText={onChangeTelefono} />
         <Text size="2xs" className="text-sky-900/60">
           📌 Usa sempre lo stesso numero: ti aiuta a ritrovare prenotazioni e preferenze.
         </Text>

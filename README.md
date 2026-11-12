@@ -107,7 +107,7 @@ Gestionale-Le-Gole/
 - Sola lettura automatica per le partite passate
 
 ### 👥 Area Cliente — self-service
-- Landing pubblica con selezione servizio (Piscina, Asporto e Padel attivi — condizionati a un interruttore lato staff —, Ristorante "in arrivo")
+- Landing pubblica con selezione servizio (Piscina, Asporto e Padel, condizionati a un interruttore lato staff)
 - Flusso di prenotazione piscina completo: dati cliente, scelta data/orario (con time picker a quadrante), disponibilità residua in tempo reale, selezione ombrellone/gazebo direttamente sulla mappa
 - Flusso di ordine asporto completo: sfoglia il menu per categoria (con pagina di dettaglio prodotto), carrello, scelta orario di ritiro (fascia → slot, con residuo posti mostrato quando scarseggia), checkout
 - Flusso di prenotazione padel completo: dati cliente, calendario con giorni di chiusura evidenziati, griglia orari liberi/occupati, partecipanti, palline e racchette a noleggio a scelta
@@ -157,7 +157,7 @@ Gestionale-Le-Gole/
 | Area | Stato | Note |
 |---|---|---|
 | **Ristorante** (`Sala`, `Tavolo`, `Prenotazione_Tavolo`) | 📋 Da sviluppare | Nessun modello/API backend ancora definito — unico servizio senza alcun backend |
-| **Build native iOS/Android** (EAS Build) | 📋 Da sviluppare | Fase attuale è "solo web" per i test; `eas.json` e le correzioni di `app.json` (icona senza alpha, orientamento) sono pronte, ma mancano ancora `ios.bundleIdentifier`/`android.package` e un account Apple Developer/Google Play Console |
+| **Build native iOS/Android** (EAS Build) | ✅ Android in test chiuso su Play · iOS 1.0 online sull'App Store (solo Italia) dal 6 novembre 2026 | Da fare: nuova build iOS con localizzazione italiana e blocco "aggiorna l'app" su iOS (`APP_STORE_URL_IOS`) |
 | **Cache condivisa per il rate-limiting** (Redis) | 📋 Valutazione futura | Non giustificata al livello di traffico attuale |
 
 ---

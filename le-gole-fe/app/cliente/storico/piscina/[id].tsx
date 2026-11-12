@@ -1,9 +1,15 @@
-import { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Pressable, ScrollView } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { VStack } from '@/components/ui/vstack';
 import { Text } from '@/components/ui/text';
-import { Input, InputField } from '@/components/ui/input';
+import { HStack } from '@/components/ui/hstack';
+import { ClockIcon, Icon } from '@/components/ui/icon';
+// Stesso orologio della prenotazione piscina (app/cliente/piscina/[inventarioId].tsx), caricato
+// dinamicamente per non farlo entrare nel bundle valutato su ogni pagina.
+const TimePickerModal = lazy(() =>
+  import('react-native-paper-dates').then((m) => ({ default: m.TimePickerModal }))
+);
 import { ClienteFooter } from '../../../../src/components/cliente/ClienteFooter';
 import { ConfermaPrenotazionePiscina } from '../../../../src/components/cliente/ConfermaPrenotazionePiscina';
 import {
@@ -18,24 +24,36 @@ import {
   RiprenotaPanel,
   SezioneDettaglio,
 } from '../../../../src/components/cliente/storico/DettaglioStoricoUI';
+import {
+  PostazioniRiprenotazione,
+  SELEZIONE_VUOTA,
+  type ModoPostazioni,
+  type VerificaPostazioni,
+} from '../../../../src/components/cliente/storico/PostazioniRiprenotazione';
+import type { PiscinaSelezione } from '../../../../src/components/cliente/PiscinaMappaSelettore';
 import { useScaricaPdf } from '../../../../src/hooks/useScaricaPdf';
+import { nomeFileDocumento } from '../../../../src/utils/biglietto';
 import {
   createPrenotazionePiscina,
   getBigliettoUrl,
   getDettaglioPubblicoPiscina,
   getDisponibilitaPiscina,
   getGiorniPieniMese,
+  getPostazioniOccupate,
   type DettaglioPiscinaPubblico,
 } from '../../../../src/services/prenotazioni';
-import { getPiscinaInventario, type PiscinaInventario } from '../../../../src/services/struttura';
+import { getPiscinaInventario, listPostazioni, type PiscinaInventario } from '../../../../src/services/struttura';
+import { assegnaPostazioni } from '../../../../src/utils/assegnazionePostazioni';
 import { dateToMap } from '../../../../src/utils/calendar';
 import { extractErrorMessage } from '../../../../src/utils/errors';
 import {
   formatDateDDMMYYYY,
   formatDisplayDate,
-  formatOrarioInput,
+  formatPostazioni,
   formatTime,
+  minutesToHHMM,
   parseHHMMToMinutes,
+  postazioniAncoraLibere,
   toISODate,
   validateOrarioIngressoIntero,
   validateOrarioIngressoRidotto,
@@ -82,6 +100,41 @@ function erroreOrarioRiprenotazione(
   );
 }
 
+// Le postazioni dell'ultima volta esistono ancora e sono tutte libere nel giorno scelto?
+async function stessePostazioniLibere(prenotazione: DettaglioPiscinaPubblico, dataISO: string): Promise<boolean> {
+  const [delGiorno, occupate] = await Promise.all([
+    listPostazioni(prenotazione.inventario, dataISO),
+    getPostazioniOccupate({ inventario: prenotazione.inventario, data: dataISO }),
+  ]);
+  return postazioniAncoraLibere(
+    prenotazione.postazioni.map((p) => p.id),
+    delGiorno,
+    occupate
+  );
+}
+
+// Quali postazioni assegnare e quanti ombrelloni/gazebi registrare; `errore` se il cliente deve
+// ancora scegliere sulla mappa.
+function postazioniDaPrenotare(
+  prenotazione: DettaglioPiscinaPubblico,
+  usaLeStesse: boolean,
+  selezione: PiscinaSelezione
+): { ids: string[]; ombrellone: number; gazebo: number } | { errore: string } {
+  if (usaLeStesse) {
+    return {
+      ids: prenotazione.postazioni.map((p) => p.id),
+      ombrellone: prenotazione.ombrellone,
+      gazebo: prenotazione.gazebo,
+    };
+  }
+  if (selezione.ids.length > 0) return selezione;
+  // Mai assegnate l'ultima volta: senza una scelta restano "Da assegnare" per lo staff, come prima.
+  if (prenotazione.postazioni.length === 0) {
+    return { ids: [], ombrellone: prenotazione.ombrellone, gazebo: prenotazione.gazebo };
+  }
+  return { errore: 'Scegli almeno una postazione libera sulla mappa.' };
+}
+
 export default function DettaglioPrenotazionePiscinaScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [prenotazione, setPrenotazione] = useState<DettaglioPiscinaPubblico | null>(null);
@@ -93,21 +146,28 @@ export default function DettaglioPrenotazionePiscinaScreen() {
   // riprenotazione: un suo fallimento non fa fallire la pagina.
   const [inventario, setInventario] = useState<PiscinaInventario | null>(null);
 
-  // Riprenotazione: stesse risorse della prenotazione originale, il cliente sceglie solo data e
-  // orario (nessuna riselezione di postazioni: nasce "Da assegnare" per lo staff).
+  // Riprenotazione: stessi ingressi, lettini e sdraie della prenotazione originale; il cliente
+  // sceglie data e orario. Le postazioni dell'ultima volta si riassegnano se libere nel nuovo
+  // giorno, altrimenti si scelgono sulla mappa (PostazioniRiprenotazione).
   const [isRiprenotando, setIsRiprenotando] = useState(false);
   const [dataRiprenotazione, setDataRiprenotazione] = useState<Date | null>(null);
   const [oraRiprenotazione, setOraRiprenotazione] = useState('');
+  const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
   const [fullByDate, setFullByDate] = useState<Record<string, boolean>>({});
   const [riprenotazioneError, setRiprenotazioneError] = useState<string | null>(null);
   const [isSubmittingRiprenotazione, setIsSubmittingRiprenotazione] = useState(false);
   const [riepilogoRiprenotazione, setRiepilogoRiprenotazione] = useState<{
     nomeInventario: string;
     dataLabel: string;
+    /** "YYYY-MM-DD" dal server: serve al nome del file del biglietto. */
+    data: string;
     orario: string;
     prenotazioneId: string;
   } | null>(null);
   const downloadRiprenotazione = useScaricaPdf('Impossibile scaricare il biglietto. Riprova.');
+  const [verificaPostazioni, setVerificaPostazioni] = useState<VerificaPostazioni | null>(null);
+  const [modoPostazioni, setModoPostazioni] = useState<ModoPostazioni>('stesse');
+  const [selezioneMappa, setSelezioneMappa] = useState<PiscinaSelezione>(SELEZIONE_VUOTA);
 
   useEffect(() => {
     if (!id) {
@@ -139,6 +199,27 @@ export default function DettaglioPrenotazionePiscinaScreen() {
     };
   }, [id]);
 
+  // Ad ogni data scelta si ricontrolla se le postazioni dell'ultima volta sono libere: se sì sono
+  // proposte per prime, se no (o se il controllo non riesce) si passa alla mappa.
+  useEffect(() => {
+    if (!prenotazione || !dataRiprenotazione || prenotazione.postazioni.length === 0) {
+      setVerificaPostazioni(null);
+      return;
+    }
+    let annullato = false;
+    setVerificaPostazioni('in-corso');
+    stessePostazioniLibere(prenotazione, toISODate(dataRiprenotazione))
+      .catch(() => false)
+      .then((libere) => {
+        if (annullato) return;
+        setVerificaPostazioni(libere ? 'libere' : 'occupate');
+        setModoPostazioni(libere ? 'stesse' : 'mappa');
+      });
+    return () => {
+      annullato = true;
+    };
+  }, [prenotazione, dataRiprenotazione]);
+
   const handleVisibleMonthChange = (anno: number, mese: number) => {
     if (!prenotazione) return;
     getGiorniPieniMese({ inventario: prenotazione.inventario, anno, mese })
@@ -159,6 +240,17 @@ export default function DettaglioPrenotazionePiscinaScreen() {
       return;
     }
 
+    if (verificaPostazioni === 'in-corso') {
+      setRiprenotazioneError('Attendi il controllo della postazione.');
+      return;
+    }
+    const usaLeStesse = verificaPostazioni === 'libere' && modoPostazioni === 'stesse';
+    const postazioni = postazioniDaPrenotare(prenotazione, usaLeStesse, selezioneMappa);
+    if ('errore' in postazioni) {
+      setRiprenotazioneError(postazioni.errore);
+      return;
+    }
+
     setRiprenotazioneError(null);
     setIsSubmittingRiprenotazione(true);
     try {
@@ -166,6 +258,14 @@ export default function DettaglioPrenotazionePiscinaScreen() {
       const disponibilita = await getDisponibilitaPiscina({ inventario: prenotazione.inventario, data: dataISO });
       if (disponibilita.pieno) {
         setRiprenotazioneError('Il giorno scelto è già al completo: scegline un altro.');
+        return;
+      }
+      // Ricontrollo subito prima di prenotare: tra la scelta della data e la conferma qualcun
+      // altro potrebbe averle prese.
+      if (usaLeStesse && !(await stessePostazioniLibere(prenotazione, dataISO))) {
+        setVerificaPostazioni('occupate');
+        setModoPostazioni('mappa');
+        setRiprenotazioneError('Nel frattempo la postazione è stata prenotata: scegline una libera sulla mappa.');
         return;
       }
       const nuova = await createPrenotazionePiscina({
@@ -178,15 +278,26 @@ export default function DettaglioPrenotazionePiscinaScreen() {
         ingressi_ridotti: prenotazione.ingressi_ridotti,
         ingressi_bambini: prenotazione.ingressi_bambini,
         ingressi_gratuiti: prenotazione.ingressi_gratuiti,
-        ombrellone: prenotazione.ombrellone,
-        gazebo: prenotazione.gazebo,
+        ombrellone: postazioni.ombrellone,
+        gazebo: postazioni.gazebo,
         lettino: prenotazione.lettino,
         sdraia: prenotazione.sdraia,
         note: prenotazione.note,
       });
+      // Prima della conferma: così l'anteprima del biglietto mostra già i numeri delle postazioni.
+      await assegnaPostazioni({
+        postazioniIds: postazioni.ids,
+        prenotazioneId: nuova.id,
+        data: dataISO,
+        orario,
+        clienteNome: prenotazione.cliente_nome,
+        lettini: prenotazione.lettino,
+        sdraie: prenotazione.sdraia,
+      });
       setRiepilogoRiprenotazione({
         nomeInventario: prenotazione.inventario_nome,
         dataLabel: formatDisplayDate(dataRiprenotazione),
+        data: nuova.data,
         orario,
         prenotazioneId: nuova.id,
       });
@@ -210,19 +321,25 @@ export default function DettaglioPrenotazionePiscinaScreen() {
         nomeInventario={riepilogoRiprenotazione.nomeInventario}
         dataLabel={riepilogoRiprenotazione.dataLabel}
         orario={riepilogoRiprenotazione.orario}
+        prenotazioneId={nuovaId}
         isDownloading={downloadRiprenotazione.isDownloading}
-        onScaricaBiglietto={() => downloadRiprenotazione.scarica(getBigliettoUrl(nuovaId), nuovaId)}
+        onScaricaBiglietto={() => downloadRiprenotazione.scarica(getBigliettoUrl(nuovaId), nomeFileDocumento('biglietto-piscina', riepilogoRiprenotazione.data, riepilogoRiprenotazione.orario))}
         onTornaHome={() => router.replace('/cliente')}
         downloadError={downloadRiprenotazione.error}
       />
     );
   }
 
+  const minutiOrologio = parseHHMMToMinutes(oraRiprenotazione) ?? parseHHMMToMinutes(formatTime(prenotazione.ora)) ?? 0;
   const risorse = RISORSE_ROWS.filter((row) => prenotazione[row.key] > 0);
+  const haPostazioni = prenotazione.ombrellone + prenotazione.gazebo > 0;
+  const descrizioneRiprenota = haPostazioni
+    ? "Verrà creata una nuova prenotazione con gli stessi ingressi, lettini e sdraie di questa. Scegli data e orario: se la postazione dell'ultima volta è libera puoi tenerla, altrimenti ne scegli un'altra dalla mappa."
+    : "Verrà creata una nuova prenotazione con le stesse risorse di questa (ingressi, lettini/sdraie). Scegli solo la data e l'orario.";
 
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName={DETTAGLIO_SCROLL_CONTENT}>
-      <VStack space="lg" className="w-full">
+      <VStack space="lg" className="w-full grow">
         {header}
 
         <RiepilogoCard
@@ -238,6 +355,9 @@ export default function DettaglioPrenotazionePiscinaScreen() {
               {risorse.map((row) => (
                 <InfoRow key={row.key} icon={row.icon} label={row.label} value={prenotazione[row.key]} />
               ))}
+              {prenotazione.postazioni.length > 0 ? (
+                <InfoRow icon="📍" label="Postazioni" value={formatPostazioni(prenotazione.postazioni)} />
+              ) : null}
             </SezioneDettaglio>
           ) : null}
         </RiepilogoCard>
@@ -246,14 +366,14 @@ export default function DettaglioPrenotazionePiscinaScreen() {
           <DownloadPdfButton
             etichetta="Scarica biglietto (PDF)"
             isDownloading={download.isDownloading}
-            onPress={() => download.scarica(getBigliettoUrl(prenotazione.id), prenotazione.id)}
+            onPress={() => download.scarica(getBigliettoUrl(prenotazione.id), nomeFileDocumento('biglietto-piscina', prenotazione.data, prenotazione.ora))}
           />
         )}
 
         {isRiprenotando ? (
           <RiprenotaPanel
             cosa="prenotazione"
-            descrizione="Verrà creata una nuova prenotazione con le stesse risorse di questa (ingressi, ombrellone/gazebo, lettini/sdraie). Scegli solo la data e l'orario."
+            descrizione={descrizioneRiprenota}
             data={dataRiprenotazione}
             onSelectData={setDataRiprenotazione}
             fullDates={fullByDate}
@@ -268,15 +388,39 @@ export default function DettaglioPrenotazionePiscinaScreen() {
               <Text size="sm" className="font-medium">
                 Orario
               </Text>
-              <Input className="border-2 border-emerald-300 bg-white">
-                <InputField
-                  value={oraRiprenotazione}
-                  onChangeText={(text) => setOraRiprenotazione(formatOrarioInput(oraRiprenotazione, text))}
-                  placeholder="Es. 15:30"
-                  keyboardType="numeric"
-                  maxLength={5}
+              <Pressable
+                onPress={() => setIsTimePickerOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Scegli l'orario di arrivo dall'orologio"
+                className="rounded-xl border-2 border-emerald-300 bg-white px-3 py-2.5"
+              >
+                <HStack space="xs" className="items-center">
+                  <Icon as={ClockIcon} size="sm" className="text-emerald-700" />
+                  <Text size="sm" className={oraRiprenotazione ? 'font-medium text-emerald-900' : 'text-muted-foreground'}>
+                    {oraRiprenotazione || "Scegli l'orario"}
+                  </Text>
+                </HStack>
+              </Pressable>
+              <Suspense fallback={null}>
+                <TimePickerModal
+                  visible={isTimePickerOpen}
+                  onDismiss={() => setIsTimePickerOpen(false)}
+                  onConfirm={({ hours, minutes }) => {
+                    setIsTimePickerOpen(false);
+                    setOraRiprenotazione(minutesToHHMM(hours * 60 + minutes));
+                  }}
+                  // L'orologio parte dall'orario scelto o, la prima volta, da quello della
+                  // prenotazione originale.
+                  hours={Math.floor(minutiOrologio / 60)}
+                  minutes={minutiOrologio % 60}
+                  use24HourClock
+                  locale="it"
+                  label="Orario di arrivo previsto"
+                  cancelLabel="Annulla"
+                  confirmLabel="OK"
+                  animationType="fade"
                 />
-              </Input>
+              </Suspense>
               {inventario ? (
                 <Text size="2xs" className="text-emerald-900/70">
                   La piscina è aperta dalle {inventario.orario_apertura.slice(0, 5)} alle{' '}
@@ -284,6 +428,18 @@ export default function DettaglioPrenotazionePiscinaScreen() {
                 </Text>
               ) : null}
             </VStack>
+            {haPostazioni ? (
+              <PostazioniRiprenotazione
+                inventarioId={prenotazione.inventario}
+                data={dataRiprenotazione}
+                precedenti={prenotazione.postazioni}
+                verifica={verificaPostazioni}
+                modo={modoPostazioni}
+                onModo={setModoPostazioni}
+                selezione={selezioneMappa}
+                onSelezione={setSelezioneMappa}
+              />
+            ) : null}
           </RiprenotaPanel>
         ) : (
           <RiprenotaButton etichetta="Riprenota questa prenotazione" onPress={() => setIsRiprenotando(true)} />

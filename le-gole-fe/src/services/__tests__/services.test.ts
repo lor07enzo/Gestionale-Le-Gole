@@ -175,6 +175,13 @@ describe('service layer', () => {
     expect(padel.getBigliettoPadelUrl('x1')).toBe('https://api.test/api/v1/prenotazioni/padel/x1/scarica_biglietto/');
     expect(api.get).not.toHaveBeenCalled();
   });
+
+  it('costruisce gli URL pubblici delle anteprime PNG senza richieste', () => {
+    expect(prenotazioni.getAnteprimaBigliettoUrl('p1')).toBe('https://api.test/api/v1/prenotazioni/piscina/p1/anteprima_biglietto/');
+    expect(prenotazioni.getAnteprimaRicevutaUrl('a1')).toBe('https://api.test/api/v1/prenotazioni/asporto/a1/anteprima_ricevuta/');
+    expect(padel.getAnteprimaBigliettoPadelUrl('x1')).toBe('https://api.test/api/v1/prenotazioni/padel/x1/anteprima_biglietto/');
+    expect(api.get).not.toHaveBeenCalled();
+  });
 });
 
 describe('createPrenotazionePadelConNoleggi', () => {

@@ -86,6 +86,21 @@ class TestElencoPubblico:
         response = api_client.post(reverse(STORICO[servizio]), {'telefono': '   '}, format='json')
         assert response.status_code == status.HTTP_400_BAD_REQUEST
 
+    @pytest.mark.parametrize('scritto_come', ['+39 333 123 4567', '333 123 4567', '0039 3331234567'])
+    def test_ritrova_lo_storico_con_spazi_o_prefisso(self, api_client, prenotazioni, servizio, scritto_come):
+        # Il cliente ha prenotato con "3331234567": cercarlo scritto in un altro modo deve
+        # comunque trovare la prenotazione (users/telefono.py).
+        response = _cerca(api_client, servizio, telefono=scritto_come)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data) == 1
+
+    def test_numero_non_valido_rifiutato(self, api_client, servizio):
+        response = _cerca(api_client, servizio, telefono='abc')
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data['telefono'] == ['Numero di telefono non valido.']
+
 
 @pytest.mark.parametrize('servizio', ['piscina', 'asporto', 'padel'])
 class TestDettaglioPubblico:
@@ -95,7 +110,7 @@ class TestDettaglioPubblico:
         response = api_client.get(reverse(DETTAGLIO[servizio], args=[prenotazione.pk]))
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data['cliente_telefono'] == '•••••••567'
+        assert response.data['cliente_telefono'] == '••••••••••567'
         assert response.data['cliente_nome'] == 'Mario B.'
         assert 'creata_da_staff' not in response.data
         # Servono a "Riprenota"/"Riordina": restano nel dettaglio.

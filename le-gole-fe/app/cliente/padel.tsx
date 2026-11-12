@@ -20,6 +20,7 @@ import { SlotPickerPadel } from '../../src/components/shared/SlotPickerPadel';
 import { StepperQuantita } from '../../src/components/shared/StepperQuantita';
 import { RacchetteNoleggioPicker } from '../../src/components/shared/RacchetteNoleggioPicker';
 import { useScaricaPdf } from '../../src/hooks/useScaricaPdf';
+import { nomeFileDocumento } from '../../src/utils/biglietto';
 import { createCliente } from '../../src/services/clienti';
 import {
   createPrenotazionePadelConNoleggi,
@@ -166,7 +167,7 @@ export default function ClientePadelBookingScreen() {
   };
 
   const handleScaricaBiglietto = () => {
-    if (prenotazioneId) download.scarica(getBigliettoPadelUrl(prenotazioneId), prenotazioneId, 'biglietto-padel');
+    if (prenotazioneId) void download.scarica(getBigliettoPadelUrl(prenotazioneId), nomeFileDocumento('biglietto-padel', toISODate(selectedDate), ora));
   };
 
   if (isLoadingConfig) {
@@ -195,6 +196,7 @@ export default function ClientePadelBookingScreen() {
         dataLabel={formatDisplayDate(selectedDate)}
         fasciaOraria={`${ora} - ${oraFine}`}
         partecipanti={partecipanti}
+        prenotazioneId={prenotazioneId}
         isDownloading={download.isDownloading}
         onScaricaBiglietto={handleScaricaBiglietto}
         onTornaHome={() => router.replace('/cliente')}
@@ -205,8 +207,8 @@ export default function ClientePadelBookingScreen() {
 
   if (!configurazione.attivo) {
     return (
-      <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6 md:px-8 md:py-10" style={scrollViewStyle}>
-        <VStack space="lg" className="w-full items-center">
+      <ScrollView className="flex-1 bg-background" contentContainerClassName="mx-auto w-full max-w-5xl grow px-4 py-6 md:px-8 md:py-10" style={scrollViewStyle}>
+        <VStack space="lg" className="w-full grow items-center">
           <Box className="w-full max-w-md items-center rounded-3xl border border-rose-200 bg-rose-50 p-8">
             <Icon as={LockIcon} size="xl" className="text-rose-700" />
             <Heading size="lg" className="mt-2 text-center text-rose-900">
@@ -225,8 +227,8 @@ export default function ClientePadelBookingScreen() {
   }
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6 md:px-8 md:py-10" style={scrollViewStyle}>
-      <VStack space="lg" className="w-full">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="mx-auto w-full max-w-5xl grow px-4 py-6 md:px-8 md:py-10" style={scrollViewStyle}>
+      <VStack space="lg" className="w-full grow">
         <VStack space="xs">
           <Heading size="xl">🎾 Campo da padel</Heading>
           <Text size="sm" className="text-muted-foreground">

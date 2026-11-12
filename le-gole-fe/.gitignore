@@ -6,6 +6,8 @@ node_modules/
 # Expo
 .expo/
 dist/
+# build web di verifica su porte dedicate (es. dist-verifica, skill le-gole-test-verifica)
+dist-*/
 web-build/
 expo-env.d.ts
 
@@ -22,6 +24,7 @@ expo-env.d.ts
 .metro-health-check*
 
 # debug
+*.log
 npm-debug.*
 yarn-debug.*
 yarn-error.*

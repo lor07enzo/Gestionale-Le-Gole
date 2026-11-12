@@ -1,3 +1,5 @@
+import datetime
+
 import pytest
 from django.urls import reverse
 from rest_framework import status
@@ -50,13 +52,17 @@ class TestDisponibilita:
 
 class TestScaricaBiglietto:
     def test_pubblico_genera_il_pdf_per_una_prenotazione_pending(self, api_client, inventario):
-        prenotazione = PrenotazionePiscinaFactory(inventario=inventario, stato="PENDING")
+        prenotazione = PrenotazionePiscinaFactory(
+            inventario=inventario, stato="PENDING", data=datetime.date(2026, 7, 18), ora=datetime.time(10, 30)
+        )
 
         response = api_client.get(reverse("prenotazione-piscina-scarica-biglietto", args=[prenotazione.pk]))
 
         assert response.status_code == status.HTTP_200_OK
         assert response["Content-Type"] == "application/pdf"
-        assert f"ticket_{prenotazione.id}.pdf" in response["Content-Disposition"]
+        # Data e ora nel nome del file, non l'UUID della prenotazione.
+        assert 'filename="biglietto-piscina-18-07-2026-10-30.pdf"' in response["Content-Disposition"]
+        assert str(prenotazione.id) not in response["Content-Disposition"]
 
     def test_genera_il_pdf_anche_per_una_prenotazione_confirmed(self, api_client, inventario):
         prenotazione = PrenotazionePiscinaFactory(inventario=inventario, stato="CONFIRMED")
@@ -189,7 +195,7 @@ class TestDettaglioPubblico:
         assert response.status_code == status.HTTP_200_OK
         assert response.data["id"] == str(prenotazione.pk)
         assert response.data["cliente_nome"] == "Anna D."
-        assert response.data["cliente_telefono"] == "•••••••222"
+        assert response.data["cliente_telefono"] == "••••••••••222"
         assert response.data["note"] == "Allergia nichel"
         assert response.data["inventario_nome"] == inventario.nome
 

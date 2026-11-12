@@ -52,6 +52,14 @@ class PrenotazionePiscina(Prenotazione):
     def __str__(self):
         return f"Piscina - {self.cliente_id.nome} del {self.data}"
 
+    def postazioni_assegnate(self):
+        """
+        Postazioni (ombrelloni/gazebi) assegnate a questa prenotazione, per numero. Vuoto se non è
+        ancora stata assegnata o se è stata annullata (l'annullamento libera le occupazioni).
+        """
+        occupazioni = self.occupazione_postazione.select_related('postazione').order_by('postazione__numero')
+        return [occupazione.postazione for occupazione in occupazioni]
+
 
 class PrenotazioneAsporto(Prenotazione):
     """

@@ -8,6 +8,7 @@ import { Input, InputField } from '@/components/ui/input';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { ClockIcon, Icon } from '@/components/ui/icon';
 import type { PiscinaSheetsValue } from '../../../../context/PiscinaSheetsContext';
+import { formatTelefono } from '../../../../utils/telefono';
 
 // Non chiama usePiscinaSheets() da sé: è un figlio di <Actionsheet>, teleportato fuori
 // dall'albero del Provider da gluestack-ui (vedi il commento in PostazioneSheet.tsx).
@@ -63,7 +64,7 @@ export function AssignPostazioneForm({ sheets }: Readonly<{ sheets: PiscinaSheet
               </Text>
               {sheetForm.clienteTelefono ? (
                 <Text size="xs" className="text-muted-foreground">
-                  {sheetForm.clienteTelefono}
+                  {formatTelefono(sheetForm.clienteTelefono)}
                 </Text>
               ) : null}
             </VStack>

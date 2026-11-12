@@ -10,6 +10,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { ArrowLeftIcon, ChevronRightIcon, Icon, PhoneIcon, SearchIcon } from '@/components/ui/icon';
 import { searchClienti, type Cliente } from '../../src/services/clienti';
 import { goBackOr } from '../../src/utils/navigation';
+import { formatTelefono } from '../../src/utils/telefono';
 
 // Sotto questa lunghezza non cerchiamo: un solo carattere restituirebbe potenzialmente
 // l'intera anagrafica clienti, poco utile e che sovraccarica il backend a ogni tasto premuto.
@@ -52,7 +53,7 @@ function ClienteRow({ cliente }: Readonly<{ cliente: Cliente }>) {
           <HStack space="xs" className="items-center">
             <Icon as={PhoneIcon} size="xs" className="text-sky-600" />
             <Text size="sm" className="text-sky-700">
-              {cliente.telefono}
+              {formatTelefono(cliente.telefono)}
             </Text>
           </HStack>
         </VStack>
@@ -105,7 +106,7 @@ export default function StaffClientiScreen() {
   const showEmptyResults = !showPrompt && !isLoading && !error && results.length === 0;
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="px-4 py-6 md:px-8 md:py-10">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="mx-auto w-full max-w-6xl px-4 py-6 md:px-8 md:py-10">
       <VStack space="lg" className="w-full">
         <ClientiHeader />
 

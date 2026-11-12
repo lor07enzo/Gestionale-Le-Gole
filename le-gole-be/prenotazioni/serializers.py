@@ -11,7 +11,8 @@ from .models import (
 # Import "verticale" a livello di modulo verso struttura, già usato da prenotazioni.models:
 # nessun ciclo, a differenza della dipendenza verso `menu` in PrenotazioneAsportoSerializer
 # (che resta locale alla funzione proprio perché `menu` importa da qui).
-from struttura.models import ConfigurazionePadel, GiornoChiusoPadel, PiscinaInventario
+from struttura.models import ConfigurazionePadel, GiornoChiusoPadel, Postazione
+from users.telefono import MESSAGGIO_NON_VALIDO, normalizza_telefono
 from .utils import calcola_disponibilita, slot_padel_libero
 
 class PrenotazionePiscinaSerializer(serializers.ModelSerializer):
@@ -428,9 +429,25 @@ class StoricoPiscinaSerializer(_ClientePubblicoMixin, serializers.ModelSerialize
         fields = _CAMPI_BASE + _RISORSE_PISCINA
 
 
+class PostazioneAssegnataSerializer(serializers.ModelSerializer):
+    """Solo ciò che serve a riconoscere il posto: niente posizione sulla mappa né gruppo."""
+
+    class Meta:
+        model = Postazione
+        fields = ['id', 'tipo', 'numero']
+
+
 class DettaglioPiscinaPubblicoSerializer(_DettaglioPubblicoMixin, StoricoPiscinaSerializer):
+    # Le postazioni dell'ultima volta: "Riprenota" le riassegna se nel nuovo giorno sono libere.
+    # Solo nel dettaglio (un record), non nell'elenco: lì costerebbe una query per riga.
+    postazioni = serializers.SerializerMethodField()
+
     class Meta(StoricoPiscinaSerializer.Meta):
-        fields = StoricoPiscinaSerializer.Meta.fields + _CAMPI_DETTAGLIO
+        fields = StoricoPiscinaSerializer.Meta.fields + _CAMPI_DETTAGLIO + ['postazioni']
+
+    @extend_schema_field(PostazioneAssegnataSerializer(many=True))
+    def get_postazioni(self, obj):
+        return PostazioneAssegnataSerializer(obj.postazioni_assegnate(), many=True).data
 
 
 class StoricoAsportoSerializer(_ClientePubblicoMixin, serializers.ModelSerializer):
@@ -485,6 +502,15 @@ class StoricoTelefonoRichiestaSerializer(serializers.Serializer):
         max_length=32,
         help_text=(
             'Numero di telefono usato per prenotare. Confronto **esatto**, mai parziale: un match '
-            "parziale trasformerebbe l'endpoint in una ricerca libera sull'anagrafica clienti."
+            "parziale trasformerebbe l'endpoint in una ricerca libera sull'anagrafica clienti. "
+            'Spazi e prefisso sono indifferenti: "333 452 8903" e "+393334528903" sono lo stesso numero.'
         ),
     )
+
+    def validate_telefono(self, value):
+        # Stesso formato unico con cui il cliente è stato salvato (users/telefono.py), altrimenti
+        # il confronto esatto fallirebbe per uno spazio o un "+39" in più o in meno.
+        normalizzato = normalizza_telefono(value)
+        if normalizzato is None:
+            raise serializers.ValidationError(MESSAGGIO_NON_VALIDO)
+        return normalizzato

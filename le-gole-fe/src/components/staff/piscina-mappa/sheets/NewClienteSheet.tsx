@@ -3,6 +3,7 @@ import { VStack } from '@/components/ui/vstack';
 import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { Input, InputField } from '@/components/ui/input';
+import { TelefonoInput } from '../../../shared/TelefonoInput';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { ClockIcon, Icon, PhoneIcon } from '@/components/ui/icon';
 import {
@@ -85,14 +86,10 @@ export function NewClienteSheet() {
                     *
                   </Text>
                 </HStack>
-                <Input>
-                  <InputField
-                    keyboardType="phone-pad"
-                    placeholder="Numero di telefono"
-                    value={newClienteForm.telefono}
-                    onChangeText={(text) => updateNewClienteForm({ telefono: text })}
-                  />
-                </Input>
+                <TelefonoInput
+                  value={newClienteForm.telefono}
+                  onChangeText={(text) => updateNewClienteForm({ telefono: text })}
+                />
               </VStack>
 
               <VStack space="xs">

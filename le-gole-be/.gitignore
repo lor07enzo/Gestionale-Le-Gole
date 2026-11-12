@@ -44,7 +44,8 @@ static/
 .pytest_cache/
 .coverage
 htmlcov/
-coverage.xml
+# Anche i report per app generati dalla CI per SonarQube (coverage-prenotazioni.xml, ...)
+coverage*.xml
 
 # =========================
 # REACT NATIVE & NODE.JS

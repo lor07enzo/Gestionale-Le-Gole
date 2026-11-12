@@ -7,7 +7,7 @@ import { extractErrorMessage } from '../errors';
 import { goBackOr } from '../navigation';
 import { formatPrezzo, PREZZO_ITEMS } from '../prezzi';
 import { formatZodErrors } from '../zodErrors';
-import { apriBigliettoPdf } from '../biglietto';
+import { apriBigliettoPdf, nomeFileDocumento } from '../biglietto';
 import { forgotPasswordSchema, setPasswordSchema } from '../../schemas/auth';
 import { staffSchema } from '../../schemas/staff';
 
@@ -131,8 +131,16 @@ describe('dialog cross-platform', () => {
 describe('apriBigliettoPdf', () => {
   it('su web apre l’URL in una nuova scheda', async () => {
     const open = jest.spyOn(window, 'open').mockImplementation(() => null);
-    await apriBigliettoPdf('https://api/biglietto.pdf', 'p1');
+    await apriBigliettoPdf('https://api/biglietto.pdf', 'biglietto_p1');
     expect(open).toHaveBeenCalledWith('https://api/biglietto.pdf', '_blank');
+  });
+});
+
+describe('nomi dei file PDF', () => {
+  it('tipo, data e ora, senza UUID, nello stesso formato del backend', () => {
+    expect(nomeFileDocumento('ricevuta-asporto', '2026-11-14', '20:00:00')).toBe('ricevuta-asporto-14-11-2026-20-00');
+    expect(nomeFileDocumento('biglietto-piscina', '2026-07-18', '09:30')).toBe('biglietto-piscina-18-07-2026-09-30');
+    expect(nomeFileDocumento('biglietto-padel', '2026-11-14', '18:00:00')).toBe('biglietto-padel-14-11-2026-18-00');
   });
 });
 

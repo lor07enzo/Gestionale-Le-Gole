@@ -6,8 +6,10 @@ import {
   clamp,
   computeBulkPositions,
   computeDefaultOrario,
+  distribuisciSuPostazioni,
   formatDateDDMMYYYY,
   formatIngressiSummary,
+  formatPostazioni,
   formatOrarioInput,
   formatRelativeTime,
   formatTime,
@@ -19,6 +21,7 @@ import {
   nextAvailableNumeri,
   parseHHMMToMinutes,
   parseISODate,
+  postazioniAncoraLibere,
   remainingForTipo,
   toISODate,
   validateOrarioArrivo,
@@ -462,5 +465,52 @@ describe('formatIngressiSummary', () => {
     expect(
       formatIngressiSummary({ ingressi: 2, ingressi_ridotti: 1, ingressi_bambini: 0, ingressi_gratuiti: 3 })
     ).toBe('🎟️ 2 🌇 1 🆓 3');
+  });
+});
+
+describe('distribuisciSuPostazioni', () => {
+  it('divide in parti uguali e dà il resto alle prime', () => {
+    expect(distribuisciSuPostazioni(5, 2)).toEqual([3, 2]);
+    expect(distribuisciSuPostazioni(4, 2)).toEqual([2, 2]);
+    expect(distribuisciSuPostazioni(0, 3)).toEqual([0, 0, 0]);
+  });
+
+  it('nessuna postazione, nessuna quota', () => {
+    expect(distribuisciSuPostazioni(3, 0)).toEqual([]);
+  });
+});
+
+describe('postazioniAncoraLibere', () => {
+  const delGiorno = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+
+  it('tutte esistenti e nessuna occupata', () => {
+    expect(postazioniAncoraLibere(['a', 'b'], delGiorno, ['c'])).toBe(true);
+  });
+
+  it('basta una occupata per dover scegliere sulla mappa', () => {
+    expect(postazioniAncoraLibere(['a', 'b'], delGiorno, ['b'])).toBe(false);
+  });
+
+  it('una postazione eliminata non torna tra quelle del giorno', () => {
+    expect(postazioniAncoraLibere(['a', 'z'], delGiorno, [])).toBe(false);
+  });
+
+  it('senza postazioni precedenti non c\'è nulla da riassegnare', () => {
+    expect(postazioniAncoraLibere([], delGiorno, [])).toBe(false);
+  });
+});
+
+describe('formatPostazioni', () => {
+  it('stessa forma del biglietto PDF', () => {
+    expect(
+      formatPostazioni([
+        { tipo: 'OMBRELLONE', numero: 12 },
+        { tipo: 'GAZEBO', numero: 14 },
+      ])
+    ).toBe('Ombrellone n. 12 · Gazebo n. 14');
+  });
+
+  it('elenco vuoto, stringa vuota', () => {
+    expect(formatPostazioni([])).toBe('');
   });
 });

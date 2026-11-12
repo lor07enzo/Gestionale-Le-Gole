@@ -38,7 +38,7 @@ Mappa modelli/endpoint: [riferimento-api.md](riferimento-api.md).
 
 **Soft delete** `Postazione.deleted_at` + `UniqueConstraint` condizionale (replicato in `validate()` perché DRF non lo introspeziona). Lo storico posizioni è in `PostazionePosizioneStorico` (una riga per giorno di spostamento).
 
-**Upsert cliente per telefono**: `ClienteViewSet.create()` fa `get_or_create(telefono=…)` in `transaction.atomic()`, 201/200. Nessun vincolo `unique` a DB (né su `Cliente.telefono` né su `Utente.email`, controllata case-insensitive in applicazione).
+**Upsert cliente per telefono**: `ClienteViewSet.create()` fa `get_or_create(telefono=…)` in `transaction.atomic()`, 201/200. Ogni telefono passa da `normalizza_telefono` (`users/telefono.py`): nei serializer (`ClienteSerializer`, `StoricoTelefonoRichiestaSerializer`, 400 se non è un numero), nel `Cliente.save()` come ultima garanzia, nella ricerca staff (separatori tolti). I dati esistenti li ha uniformati la migrazione `users/0003` (nessun cliente unito o cancellato); anteprima in sola lettura con `manage.py anteprima_telefoni`. Un "39" iniziale senza "+" **non** è un prefisso (cellulari 393…). Nessun vincolo `unique` a DB (né su `Cliente.telefono` né su `Utente.email`, controllata case-insensitive in applicazione).
 
 **@action**
 - L'URL è il **nome del metodo con gli underscore** (`prenotazioni_per_orario/`); solo il nome per `reverse()` usa i trattini. I test con `reverse()` non scoprono un URL sbagliato nel frontend (bug già capitato): verifica il path letterale.
@@ -49,7 +49,11 @@ Mappa modelli/endpoint: [riferimento-api.md](riferimento-api.md).
 - Ogni elenco usa `select_related`/`prefetch_related` nel `queryset` della viewset (anche in `recenti`/`storico_telefono`). Nel serializer, su una relazione precaricata usa solo `.all()`, mai `.filter()`/`.select_related()` (scavalca il prefetch).
 - `backend/test/test_numero_query.py` fissa un tetto di query per elenco: aggiornalo per i nuovi elenchi.
 
-**PDF**: WeasyPrint + template in `prenotazioni/templates/` (`ticket_piscina.html`, `ricevuta_asporto.html`, `biglietto_padel.html`). Endpoint pubblici via UUID, 400 solo per `CANCELLED`. In OpenAPI usa la chiave `(200, 'application/pdf')`, non `renderer_classes`.
+**PDF e anteprime**: WeasyPrint + template in `prenotazioni/templates/` (`ticket_piscina.html`, `ricevuta_asporto.html`, `biglietto_padel.html`). Endpoint pubblici via UUID (`scarica_*` PDF, `anteprima_*` PNG), 400 solo per `CANCELLED`. In OpenAPI usa la chiave `(200, 'application/pdf')` / `(200, 'image/png')`, non `renderer_classes`.
+- Tutto passa da `prenotazioni/documenti.py`, mai `weasyprint` direttamente nelle view: cache per **hash dell'HTML già reso** (un'edit di voci/noleggi invalida da sola, senza dipendere da `updated_at`), un solo rendering alla volta per processo (503 + `Retry-After` oltre 15 s di attesa), cache LocMem dedicata `documenti` (200 voci max, per-processo). L'anteprima PNG usa `pypdfium2` (wheel da 4 MB, permissiva) e riusa il PDF in cache, quindi anteprima + download = un solo rendering. L'ETag è sul contenuto (`If-None-Match` → 304 senza rigenerare).
+- Il semaforo **non è rientrante**: dentro `_da_cache_o_genera` chiama solo `_pdf_con_turno_preso`, mai `genera_pdf` (si bloccava da solo fino al 503).
+- Misure su PC di sviluppo: WeasyPrint ~170 ms, PDF→PNG ~80 ms, PDF 12 KB, PNG ~100 KB. Su Render conta 2-4× di più: va verificato sul piano reale. Non scegliere PyMuPDF (AGPL, 69 MB).
+- Il fixture `_clear_documenti_cache` (conftest radice) svuota la cache tra i test.
 
 **Notifiche push** (`users/push.py`): `invia_notifica_staff()` chiamato solo nel ramo anonimo di `perform_create`; invio in un thread, mai bloccante, `connections.close_all()` nel finally del wrapper; solo `DeviceNotRegistered` cancella il token; `channelId` deve combaciare con il canale dell'app.
 

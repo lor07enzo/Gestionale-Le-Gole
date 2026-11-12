@@ -1,3 +1,4 @@
+import { AnteprimaBiglietto } from './AnteprimaBiglietto';
 import { ConfermaLayout } from './ConfermaLayout';
 
 // Conferma condivisa tra la prenotazione self-service (app/cliente/padel.tsx) e la riprenotazione
@@ -6,6 +7,7 @@ export function ConfermaPrenotazionePadel({
   dataLabel,
   fasciaOraria,
   partecipanti,
+  prenotazioneId,
   isDownloading,
   onScaricaBiglietto,
   onTornaHome,
@@ -14,6 +16,7 @@ export function ConfermaPrenotazionePadel({
   dataLabel: string;
   fasciaOraria: string;
   partecipanti: number;
+  prenotazioneId?: string | null;
   isDownloading: boolean;
   onScaricaBiglietto: () => void;
   onTornaHome: () => void;
@@ -24,6 +27,7 @@ export function ConfermaPrenotazionePadel({
     <ConfermaLayout
       titolo="Partita confermata!"
       messaggio={`La tua partita del ${dataLabel} alle ${fasciaOraria} per ${partecipanti} ${giocatori} è confermata. Ti contatteremo al numero indicato solo in caso di necessità.`}
+      anteprima={<AnteprimaBiglietto tipo="padel" prenotazioneId={prenotazioneId} />}
       testoDownload="🎫 Scarica il biglietto e mostralo in campo: riporta il riepilogo della tua prenotazione, già confermata."
       etichettaDownload="Scarica biglietto (PDF)"
       isDownloading={isDownloading}
