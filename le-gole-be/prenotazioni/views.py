@@ -45,6 +45,15 @@ from .utils import calcola_disponibilita, calcola_disponibilita_padel
 # Usati sia dai PDF (`scarica_*`) sia dalle anteprime PNG (`anteprima_*`) di un documento cancellato.
 MSG_BIGLIETTO_CANCELLATO = "Il biglietto non è disponibile per le prenotazioni cancellate."
 MSG_RICEVUTA_CANCELLATA = "La ricevuta non è disponibile per gli ordini cancellati."
+# Messaggi ripetuti da più @action, sia nelle risposte sia nella documentazione OpenAPI.
+MSG_DATA_NON_VALIDA = "Formato data non valido, atteso YYYY-MM-DD."
+MSG_ANNO_MESE_NON_NUMERICI = "'anno' e 'mese' devono essere numerici."
+MSG_INVENTARIO_NON_TROVATO = "Inventario non trovato."
+MSG_PARAMETRI_NON_NUMERICI = "Parametri mancanti o non numerici."
+MSG_TELEFONO_MANCANTE = "Campo 'telefono' mancante."
+MSG_CODA_PIENA = "Troppe richieste in coda: riprova tra qualche secondo."
+MSG_TROPPE_RICERCHE = "Troppe ricerche da questo indirizzo: riprova più tardi."
+FORMATO_DATA = '%Y-%m-%d'
 
 TITOLI_NOTIFICA = {
     'PISCINA': '🏊 Nuova prenotazione piscina',
@@ -183,7 +192,7 @@ class PrenotazionePiscinaViewSet(viewsets.ModelViewSet):
         responses={
             openapi.PNG_200: openapi.RESPONSE_PNG,
             400: openapi.errore('Prenotazione cancellata: nessun biglietto.'),
-            503: openapi.errore('Troppe richieste in coda: riprova tra qualche secondo.'),
+            503: openapi.errore(MSG_CODA_PIENA),
         },
     )
     @action(detail=True, methods=['get'], permission_classes=[AllowAny])
@@ -219,7 +228,7 @@ class PrenotazionePiscinaViewSet(viewsets.ModelViewSet):
         responses={
             200: openapi.DISPONIBILITA_PISCINA,
             400: openapi.errore('Parametri mancanti o data malformata.'),
-            404: openapi.errore('Inventario non trovato.'),
+            404: openapi.errore(MSG_INVENTARIO_NON_TROVATO),
         },
     )
     @action(detail=False, methods=['get'], permission_classes=[AllowAny])
@@ -238,12 +247,12 @@ class PrenotazionePiscinaViewSet(viewsets.ModelViewSet):
         try:
             inventario = PiscinaInventario.objects.get(pk=inventario_id)
         except (PiscinaInventario.DoesNotExist, ValueError, TypeError):
-            return Response({"detail": "Inventario non trovato."}, status=404)
+            return Response({"detail": MSG_INVENTARIO_NON_TROVATO}, status=404)
 
         try:
-            data_richiesta = datetime.strptime(data_str, '%Y-%m-%d').date()
+            data_richiesta = datetime.strptime(data_str, FORMATO_DATA).date()
         except ValueError:
-            return Response({"detail": "Formato data non valido, atteso YYYY-MM-DD."}, status=400)
+            return Response({"detail": MSG_DATA_NON_VALIDA}, status=400)
 
         residui = calcola_disponibilita(inventario, data_richiesta)
         # Flag manuale staff, indipendente dai conteggi.
@@ -283,8 +292,8 @@ class PrenotazionePiscinaViewSet(viewsets.ModelViewSet):
         filters=False,
         responses={
             200: StoricoPiscinaSerializer(many=True),
-            400: openapi.errore("Campo 'telefono' mancante."),
-            429: openapi.errore('Troppe ricerche da questo indirizzo: riprova più tardi.'),
+            400: openapi.errore(MSG_TELEFONO_MANCANTE),
+            429: openapi.errore(MSG_TROPPE_RICERCHE),
         },
     )
     @action(
@@ -335,7 +344,7 @@ class PrenotazionePiscinaViewSet(viewsets.ModelViewSet):
         parameters=[openapi.PARAM_INVENTARIO, openapi.PARAM_ANNO, openapi.PARAM_MESE],
         responses={
             200: openapi.mappa_conteggi('Conteggi', 'Giorni senza prenotazioni sono assenti, non a zero.', {'2026-07-01': 3, '2026-07-04': 1}),
-            400: openapi.errore('Parametri mancanti o non numerici.'),
+            400: openapi.errore(MSG_PARAMETRI_NON_NUMERICI),
         },
     )
     @action(detail=False, methods=['get'])
@@ -357,7 +366,7 @@ class PrenotazionePiscinaViewSet(viewsets.ModelViewSet):
             anno_int = int(anno)
             mese_int = int(mese)
         except ValueError:
-            return Response({"detail": "'anno' e 'mese' devono essere numerici."}, status=400)
+            return Response({"detail": MSG_ANNO_MESE_NON_NUMERICI}, status=400)
 
         conteggi = (
             PrenotazionePiscina.objects.filter(
@@ -431,7 +440,7 @@ class PrenotazioneAsportoViewSet(viewsets.ModelViewSet):
         responses={
             openapi.PNG_200: openapi.RESPONSE_PNG,
             400: openapi.errore('Ordine cancellato: nessuna ricevuta.'),
-            503: openapi.errore('Troppe richieste in coda: riprova tra qualche secondo.'),
+            503: openapi.errore(MSG_CODA_PIENA),
         },
     )
     @action(detail=True, methods=['get'], permission_classes=[AllowAny])
@@ -485,8 +494,8 @@ class PrenotazioneAsportoViewSet(viewsets.ModelViewSet):
         filters=False,
         responses={
             200: StoricoAsportoSerializer(many=True),
-            400: openapi.errore("Campo 'telefono' mancante."),
-            429: openapi.errore('Troppe ricerche da questo indirizzo: riprova più tardi.'),
+            400: openapi.errore(MSG_TELEFONO_MANCANTE),
+            429: openapi.errore(MSG_TROPPE_RICERCHE),
         },
     )
     @action(
@@ -562,9 +571,9 @@ class PrenotazioneAsportoViewSet(viewsets.ModelViewSet):
         if not data_str:
             return Response({"detail": "Il parametro 'data' è obbligatorio."}, status=400)
         try:
-            data_richiesta = datetime.strptime(data_str, '%Y-%m-%d').date()
+            data_richiesta = datetime.strptime(data_str, FORMATO_DATA).date()
         except ValueError:
-            return Response({"detail": "Formato data non valido, atteso YYYY-MM-DD."}, status=400)
+            return Response({"detail": MSG_DATA_NON_VALIDA}, status=400)
 
         righe = (
             PrenotazioneAsporto.objects.filter(data=data_richiesta)
@@ -579,7 +588,7 @@ class PrenotazioneAsportoViewSet(viewsets.ModelViewSet):
         parameters=[openapi.PARAM_ANNO, openapi.PARAM_MESE],
         responses={
             200: openapi.mappa_conteggi('Conteggi', 'Giorni senza ordini sono assenti, non a zero.', {'2026-09-01': 3}),
-            400: openapi.errore('Parametri mancanti o non numerici.'),
+            400: openapi.errore(MSG_PARAMETRI_NON_NUMERICI),
         },
     )
     @action(detail=False, methods=['get'])
@@ -600,7 +609,7 @@ class PrenotazioneAsportoViewSet(viewsets.ModelViewSet):
             anno_int = int(anno)
             mese_int = int(mese)
         except ValueError:
-            return Response({"detail": "'anno' e 'mese' devono essere numerici."}, status=400)
+            return Response({"detail": MSG_ANNO_MESE_NON_NUMERICI}, status=400)
 
         conteggi = (
             PrenotazioneAsporto.objects.filter(data__year=anno_int, data__month=mese_int)
@@ -672,9 +681,9 @@ class PrenotazionePadelViewSet(viewsets.ModelViewSet):
         if not data_str:
             return Response({"detail": "Il parametro 'data' è obbligatorio."}, status=400)
         try:
-            data_richiesta = datetime.strptime(data_str, '%Y-%m-%d').date()
+            data_richiesta = datetime.strptime(data_str, FORMATO_DATA).date()
         except ValueError:
-            return Response({"detail": "Formato data non valido, atteso YYYY-MM-DD."}, status=400)
+            return Response({"detail": MSG_DATA_NON_VALIDA}, status=400)
 
         configurazione = ConfigurazionePadel.get_solo()
         chiuso = GiornoChiusoPadel.objects.filter(data=data_richiesta).exists()
@@ -719,7 +728,7 @@ class PrenotazionePadelViewSet(viewsets.ModelViewSet):
         responses={
             openapi.PNG_200: openapi.RESPONSE_PNG,
             400: openapi.errore('Partita cancellata: nessun biglietto.'),
-            503: openapi.errore('Troppe richieste in coda: riprova tra qualche secondo.'),
+            503: openapi.errore(MSG_CODA_PIENA),
         },
     )
     @action(detail=True, methods=['get'], permission_classes=[AllowAny])
@@ -769,8 +778,8 @@ class PrenotazionePadelViewSet(viewsets.ModelViewSet):
         filters=False,
         responses={
             200: StoricoPadelSerializer(many=True),
-            400: openapi.errore("Campo 'telefono' mancante."),
-            429: openapi.errore('Troppe ricerche da questo indirizzo: riprova più tardi.'),
+            400: openapi.errore(MSG_TELEFONO_MANCANTE),
+            429: openapi.errore(MSG_TROPPE_RICERCHE),
         },
     )
     @action(
@@ -825,7 +834,7 @@ class PrenotazionePadelViewSet(viewsets.ModelViewSet):
         parameters=[openapi.PARAM_ANNO, openapi.PARAM_MESE],
         responses={
             200: openapi.mappa_conteggi('Conteggi', 'Giorni senza partite sono assenti, non a zero.', {'2026-09-05': 2}),
-            400: openapi.errore('Parametri mancanti o non numerici.'),
+            400: openapi.errore(MSG_PARAMETRI_NON_NUMERICI),
         },
     )
     @action(detail=False, methods=['get'])
@@ -846,7 +855,7 @@ class PrenotazionePadelViewSet(viewsets.ModelViewSet):
             anno_int = int(anno)
             mese_int = int(mese)
         except ValueError:
-            return Response({"detail": "'anno' e 'mese' devono essere numerici."}, status=400)
+            return Response({"detail": MSG_ANNO_MESE_NON_NUMERICI}, status=400)
 
         conteggi = (
             PrenotazionePadel.objects.filter(data__year=anno_int, data__month=mese_int)
@@ -917,7 +926,7 @@ class OccupazionePostazioneViewSet(viewsets.ModelViewSet):
         responses={
             200: openapi.LISTA_UUID,
             400: openapi.errore('Parametri mancanti o data malformata.'),
-            404: openapi.errore('Inventario non trovato.'),
+            404: openapi.errore(MSG_INVENTARIO_NON_TROVATO),
         },
     )
     @action(detail=False, methods=['get'], permission_classes=[AllowAny])
@@ -938,12 +947,12 @@ class OccupazionePostazioneViewSet(viewsets.ModelViewSet):
         try:
             PiscinaInventario.objects.get(pk=inventario_id)
         except (PiscinaInventario.DoesNotExist, ValueError, TypeError):
-            return Response({"detail": "Inventario non trovato."}, status=404)
+            return Response({"detail": MSG_INVENTARIO_NON_TROVATO}, status=404)
 
         try:
-            data_richiesta = datetime.strptime(data_str, '%Y-%m-%d').date()
+            data_richiesta = datetime.strptime(data_str, FORMATO_DATA).date()
         except ValueError:
-            return Response({"detail": "Formato data non valido, atteso YYYY-MM-DD."}, status=400)
+            return Response({"detail": MSG_DATA_NON_VALIDA}, status=400)
 
         postazioni_ids = OccupazionePostazione.objects.filter(
             postazione__inventario_id=inventario_id, data=data_richiesta
@@ -971,7 +980,7 @@ class GiornoPienoPiscinaViewSet(viewsets.ModelViewSet):
         parameters=[openapi.PARAM_INVENTARIO, openapi.PARAM_ANNO, openapi.PARAM_MESE],
         responses={
             200: openapi.lista_date('Solo le date piene del mese richiesto.', ['2026-07-05', '2026-07-12']),
-            400: openapi.errore('Parametri mancanti o non numerici.'),
+            400: openapi.errore(MSG_PARAMETRI_NON_NUMERICI),
         },
     )
     @action(detail=False, methods=['get'], permission_classes=[AllowAny])
@@ -993,7 +1002,7 @@ class GiornoPienoPiscinaViewSet(viewsets.ModelViewSet):
             anno_int = int(anno)
             mese_int = int(mese)
         except ValueError:
-            return Response({"detail": "'anno' e 'mese' devono essere numerici."}, status=400)
+            return Response({"detail": MSG_ANNO_MESE_NON_NUMERICI}, status=400)
 
         date_piene = GiornoPienoPiscina.objects.filter(
             inventario_id=inventario_id, data__year=anno_int, data__month=mese_int

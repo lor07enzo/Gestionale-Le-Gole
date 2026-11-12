@@ -208,7 +208,7 @@ export default function DettaglioPrenotazionePiscinaScreen() {
     }
     let annullato = false;
     setVerificaPostazioni('in-corso');
-    stessePostazioniLibere(prenotazione, toISODate(dataRiprenotazione))
+    void stessePostazioniLibere(prenotazione, toISODate(dataRiprenotazione))
       .catch(() => false)
       .then((libere) => {
         if (annullato) return;

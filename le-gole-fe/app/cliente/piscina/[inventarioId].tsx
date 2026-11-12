@@ -358,7 +358,7 @@ export default function ClientePiscinaBookingScreen() {
     }
   };
   const handleScaricaBiglietto = () => {
-    if (prenotazioneId) download.scarica(getBigliettoUrl(prenotazioneId), nomeFileDocumento('biglietto-piscina', toISODate(selectedDate), form.orario.trim()));
+    if (prenotazioneId) void download.scarica(getBigliettoUrl(prenotazioneId), nomeFileDocumento('biglietto-piscina', toISODate(selectedDate), form.orario.trim()));
   };
 
   if (isLoadingInventario) {
