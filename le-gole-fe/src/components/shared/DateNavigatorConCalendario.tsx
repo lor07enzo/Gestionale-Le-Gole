@@ -14,7 +14,7 @@ type DateNavigatorConCalendarioProps = {
   minDate?: Date;
   maxDate?: Date;
   // Conteggi per giorno del mese/settimana visibile — chi chiama sa come recuperarli (piscina
-  // per inventario, padel/asporto senza alcun filtro): stessa forma di CalendarPicker.onVisibleMonthChange.
+  // per inventario, padel/asporto senza alcun filtro): stessa forma di Calendario.onVisibleMonthChange.
   loadConteggi: (anno: number, mese: number) => Promise<Record<string, number>>;
   // Testo sotto il titolo del foglio calendario, specifico per dominio (es. "partite"/"prenotazioni").
   calendarCaption: string;

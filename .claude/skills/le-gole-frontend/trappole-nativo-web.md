@@ -16,6 +16,7 @@ Regola generale: per qualunque colore, dimensione o proprietà flex **critica** 
 - Ombra/stacking: un `Image` web dipinge su un div a `z-index:-1`; il contenitore `relative` deve avere anche `z-0`, altrimenti l'immagine sparisce.
 - `Button disabled` blocca il tap ma non sbiadisce: passa anche `isDisabled`.
 - Icone: `components/ui/icon/index.tsx` (nativo) **e** `index.web.tsx` (web). Una nuova icona va aggiunta in entrambi, altrimenti sul web è invisibile senza errori.
+- In una colonna con `maxHeight` (finestre, schede) l'intestazione va in una `View` RN con `flexShrink: 0` e lo `ScrollView` con `flexShrink: 1`: sul web `HStack`/`VStack`/`Box` sono div con `flex-shrink: 1` CSS e si schiacciano sotto il contenuto che scorre (testo tagliato o "trasparente").
 - `Box` web è un `<div>` letterale: `onLayout`, `nativeID`, `collapsable` non funzionano lì; il `ref` sì (usa `Box`, non `VStack`, quando ti serve il nodo DOM). Misura sul web con `ResizeObserver`.
 
 ## Gesti
@@ -46,3 +47,9 @@ Regola generale: per qualunque colore, dimensione o proprietà flex **critica** 
 - Safe area: `app/cliente/_layout.tsx` applica `insets.top`; le rotte di primo livello (`privacy`, `eliminazione-dati`) lo fanno da sé. In basso e ai lati ci pensa `AreaSicura` (`src/components/shared`), montata nel root layout intorno a tutta l'app: senza, con i tasti di navigazione Android a schermo il footer cliente (Privacy, Eliminazione dati) restava sotto i tasti e non era toccabile. Non aggiungere `insets.bottom` nelle singole pagine.
 - Footer cliente sempre in fondo allo schermo: il contenitore dello ScrollView ha `grow`, il primo `VStack` anche, e il footer ha `mt-auto`. Su una pagina nuova con `ClienteFooter` mantieni questa catena, altrimenti sotto un contenuto corto ricompare lo spazio crema.
 - Stato di selezione per l'accessibilità: react-native-web **non** traduce `accessibilityState={{ checked }}` in `aria-checked` (verificato: resta assente). Per un `radio`/`checkbox` usa la prop `aria-checked`, che funziona anche su nativo. Lo stesso dubbio vale per `selected`: verificalo nel DOM prima di contarci.
+- `StyleSheet.absoluteFillObject` non esiste più in RN 0.85: scrivi `position: 'absolute'` con `top/right/bottom/left: 0` (oppure `StyleSheet.absoluteFill`).
+- Animazioni con Reanimated 4: per azioni JS a fine animazione usa un `setTimeout` con la stessa durata invece delle callback di `withTiming` (eseguite come worklet sul thread UI).
+- `Text`/`Heading` gluestack sul web sono `<span>`/`<h*>` che girano le props al DOM: `components/ui/props-solo-native.ts` scarta `allowFontScaling`, `maxFontSizeMultiplier`, `numberOfLines` & co. (React segnalava un attributo sconosciuto). Sul web restano senza effetto: `numberOfLines` **non** tronca, se serve tronca a mano.
+- `pointerEvents` va nello stile (`style={{ pointerEvents: 'none' }}`), non come prop: su react-native-web la prop è deprecata.
+- `lineHeight` numerico inline: su nativo sono pixel, nel DOM un numero senza unità è un **moltiplicatore** (`lineHeight: 14` con font 11 = 154px, righe e pillole altissime). `props-solo-native.ts` lo converte in `px` per `Text`/`Heading` gluestack; su altri elementi web usa una stringa `'14px'` o evitalo.
+- Metro su Windows può non accorgersi delle modifiche in `components/ui/`: se una correzione non arriva al browser, riavvia con `npx expo start -c`.

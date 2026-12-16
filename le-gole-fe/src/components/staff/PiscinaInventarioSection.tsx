@@ -12,14 +12,6 @@ import { Switch } from '@/components/ui/switch';
 import { Spinner } from '@/components/ui/spinner';
 import { AddIcon } from '@/components/ui/icon';
 import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-  ActionsheetScrollView,
-} from '@/components/ui/actionsheet';
-import {
   createPiscinaInventario,
   deletePiscinaInventario,
   listPiscinaInventari,
@@ -29,6 +21,8 @@ import {
 } from '../../services/struttura';
 import { extractErrorMessage } from '../../utils/errors';
 import { formatOrarioInput } from '../../utils/piscinaMappa';
+import { FoglioAdattivo } from '../shared/FoglioAdattivo';
+import { PulsanteAnnulla } from '../shared/PulsanteAnnulla';
 
 const STOCK_ITEMS: Array<{ key: keyof PiscinaInventario; icon: string; label: string }> = [
   { key: 'totale_ombrelloni', icon: '⛱️', label: 'Ombrelloni' },
@@ -242,17 +236,50 @@ function PiscinaInventarioCard({ inventario, onEdit, onDelete }: Readonly<Piscin
   );
 }
 
+// Blocco del form listino: scheda bianca con titolo di sezione, sul fondo crema del foglio.
+function SezioneForm({
+  titolo,
+  descrizione,
+  children,
+}: Readonly<{ titolo: string; descrizione?: string; children: React.ReactNode }>) {
+  return (
+    <VStack space="sm" className="w-full rounded-2xl border border-sky-200 bg-white p-4">
+      <Text size="xs" className="font-bold uppercase tracking-wide text-sky-700">
+        {titolo}
+      </Text>
+      {descrizione ? (
+        <Text size="xs" className="text-muted-foreground">
+          {descrizione}
+        </Text>
+      ) : null}
+      {children}
+    </VStack>
+  );
+}
+
+// Griglia cella + margine negativo (mai `gap` con frazioni): 2 colonne su telefono, 3 da `md:`.
+function GrigliaCampi({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <Box className="-m-1.5 flex-row flex-wrap">{children}</Box>;
+}
+
+function CellaCampo({
+  children,
+  quattroColonne = false,
+}: Readonly<{ children: React.ReactNode; quattroColonne?: boolean }>) {
+  return <Box className={`w-1/2 p-1.5 ${quattroColonne ? 'md:w-1/4' : 'md:w-1/3'}`}>{children}</Box>;
+}
+
 function NumberField({
   label,
   value,
   onChangeText,
 }: Readonly<{ label: string; value: string; onChangeText: (text: string) => void }>) {
   return (
-    <VStack space="xs" className="flex-1">
+    <VStack space="xs" className="w-full">
       <Text size="sm" className="font-medium">
         {label}
       </Text>
-      <Input>
+      <Input className="bg-white">
         <InputField keyboardType="numeric" value={value} onChangeText={onChangeText} />
       </Input>
     </VStack>
@@ -406,112 +433,101 @@ export function PiscinaInventarioSection() {
         ))}
       </Box>
 
-      <Actionsheet isOpen={isFormOpen} onClose={() => setIsFormOpen(false)}>
-        <ActionsheetBackdrop />
-        <ActionsheetContent className="max-h-[85vh]">
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator />
-          </ActionsheetDragIndicatorWrapper>
-
-          <ActionsheetScrollView className="w-full">
-            <VStack space="md" className="w-full pb-6">
-              <Heading size="md">
-                {editingItem ? 'Modifica Inventario Piscina' : 'Nuovo Inventario Piscina'}
-              </Heading>
-
-              <VStack space="xs">
-                <Text size="sm" className="font-medium">
-                  Nome
+      <FoglioAdattivo
+        isOpen={isFormOpen}
+        onClose={() => setIsFormOpen(false)}
+        titolo={editingItem ? 'Modifica listino' : 'Nuovo listino'}
+        sottotitolo="Orari, prezzi e postazioni disponibili per la piscina."
+        larghezza={760}
+      >
+        <VStack space="md" className="w-full">
+          <SezioneForm titolo="Dati generali">
+            <VStack space="xs">
+              <Text size="sm" className="font-medium">
+                Nome
+              </Text>
+              <Input className="bg-white">
+                <InputField
+                  placeholder="Es. Listino Estate 2026"
+                  value={form.nome}
+                  onChangeText={setField('nome')}
+                />
+              </Input>
+            </VStack>
+            <VStack space="xs">
+              <Text size="sm" className="font-medium">
+                Descrizione (opzionale)
+              </Text>
+              <Input className="bg-white">
+                <InputField
+                  placeholder="Breve descrizione"
+                  value={form.descrizione}
+                  onChangeText={setField('descrizione')}
+                />
+              </Input>
+            </VStack>
+            <HStack space="md" className="items-center justify-between rounded-xl bg-sky-50 px-3 py-2">
+              <VStack className="flex-1">
+                <Text size="sm" className="font-medium text-sky-900">
+                  Listino attivo
                 </Text>
-                <Input>
-                  <InputField
-                    placeholder="Es. Listino Estate 2026"
-                    value={form.nome}
-                    onChangeText={setField('nome')}
-                  />
-                </Input>
-              </VStack>
-
-              <VStack space="xs">
-                <Text size="sm" className="font-medium">
-                  Descrizione (opzionale)
+                <Text size="xs" className="text-muted-foreground">
+                  È quello proposto ai clienti per le prenotazioni.
                 </Text>
-                <Input>
-                  <InputField
-                    placeholder="Breve descrizione"
-                    value={form.descrizione}
-                    onChangeText={setField('descrizione')}
-                  />
-                </Input>
               </VStack>
+              <Switch value={form.isActive} onValueChange={setField('isActive')} />
+            </HStack>
+          </SezioneForm>
 
-              <HStack space="sm">
-                <NumberField
-                  label="Apertura"
-                  value={form.orarioApertura}
-                  onChangeText={setField('orarioApertura')}
-                />
-                <NumberField
-                  label="Chiusura"
-                  value={form.orarioChiusura}
-                  onChangeText={setField('orarioChiusura')}
-                />
-              </HStack>
+          <SezioneForm titolo="Orari">
+            <GrigliaCampi>
+              <CellaCampo>
+                <NumberField label="Apertura" value={form.orarioApertura} onChangeText={setField('orarioApertura')} />
+              </CellaCampo>
+              <CellaCampo>
+                <NumberField label="Chiusura" value={form.orarioChiusura} onChangeText={setField('orarioChiusura')} />
+              </CellaCampo>
+            </GrigliaCampi>
+          </SezioneForm>
 
-              <Text size="sm" className="font-semibold text-muted-foreground">
-                Prezzi (€)
-              </Text>
-              <HStack space="sm">
-                <NumberField
-                  label="Ingresso"
-                  value={form.prezzoIngresso}
-                  onChangeText={setField('prezzoIngresso')}
-                />
-                <NumberField
-                  label="Ombrellone"
-                  value={form.prezzoOmbrellone}
-                  onChangeText={setField('prezzoOmbrellone')}
-                />
-              </HStack>
-              <HStack space="sm">
-                <NumberField
-                  label="Gazebo"
-                  value={form.prezzoGazebo}
-                  onChangeText={setField('prezzoGazebo')}
-                />
-                <NumberField
-                  label="Lettino"
-                  value={form.prezzoLettino}
-                  onChangeText={setField('prezzoLettino')}
-                />
-              </HStack>
-              <HStack space="sm">
-                <NumberField
-                  label="Sdraia"
-                  value={form.prezzoSdraia}
-                  onChangeText={setField('prezzoSdraia')}
-                />
-                <Box className="flex-1" />
-              </HStack>
+          <SezioneForm titolo="Prezzi (€)">
+            <GrigliaCampi>
+              <CellaCampo>
+                <NumberField label="Ingresso" value={form.prezzoIngresso} onChangeText={setField('prezzoIngresso')} />
+              </CellaCampo>
+              <CellaCampo>
+                <NumberField label="Ombrellone" value={form.prezzoOmbrellone} onChangeText={setField('prezzoOmbrellone')} />
+              </CellaCampo>
+              <CellaCampo>
+                <NumberField label="Gazebo" value={form.prezzoGazebo} onChangeText={setField('prezzoGazebo')} />
+              </CellaCampo>
+              <CellaCampo>
+                <NumberField label="Lettino" value={form.prezzoLettino} onChangeText={setField('prezzoLettino')} />
+              </CellaCampo>
+              <CellaCampo>
+                <NumberField label="Sdraia" value={form.prezzoSdraia} onChangeText={setField('prezzoSdraia')} />
+              </CellaCampo>
+            </GrigliaCampi>
+          </SezioneForm>
 
-              <Text size="sm" className="font-semibold text-muted-foreground">
-                Ingressi ridotti (opzionali)
-              </Text>
-              <Text size="xs" className="text-muted-foreground">
-                Lascia il prezzo a 0 per non proporre la tariffa (non appare nei form). Le soglie
-                sotto sono solo un testo guida: nessuna verifica automatica di orario o età.
-              </Text>
-              <HStack space="sm">
+          <SezioneForm
+            titolo="Ingressi ridotti (opzionali)"
+            descrizione="Lascia il prezzo a 0 per non proporre la tariffa (non appare nei form). Le soglie sono solo un testo guida: nessuna verifica automatica di orario o età."
+          >
+            <GrigliaCampi>
+              <CellaCampo>
                 <NumberField
                   label="Prezzo ridotto"
                   value={form.prezzoIngressoRidotto}
                   onChangeText={setField('prezzoIngressoRidotto')}
                 />
-                <VStack space="xs" className="flex-1">
+              </CellaCampo>
+              <CellaCampo>
+                <VStack space="xs">
                   <Text size="sm" className="font-medium">
                     Valido dalle
                   </Text>
-                  <Input>
+                  <Input className="bg-white">
                     <InputField
                       placeholder="Es. 14:00"
                       keyboardType="numeric"
@@ -523,87 +539,63 @@ export function PiscinaInventarioSection() {
                     />
                   </Input>
                 </VStack>
-              </HStack>
-              <HStack space="sm">
+              </CellaCampo>
+              <CellaCampo>
                 <NumberField
                   label="Prezzo bambini"
                   value={form.prezzoIngressoBambino}
                   onChangeText={setField('prezzoIngressoBambino')}
                 />
-                <Box className="flex-1" />
-              </HStack>
-              <HStack space="sm">
-                <NumberField
-                  label="Età minima"
-                  value={form.etaMinimaBambino}
-                  onChangeText={setField('etaMinimaBambino')}
-                />
-                <NumberField
-                  label="Età massima"
-                  value={form.etaMassimaBambino}
-                  onChangeText={setField('etaMassimaBambino')}
-                />
-              </HStack>
-              <Text size="xs" className="text-muted-foreground">
-                Fascia {form.etaMinimaBambino || '0'}-{form.etaMassimaBambino || '0'} anni: paga il
-                prezzo bambini. Sotto {form.etaMinimaBambino || '0'} anni: ingresso gratuito.
-              </Text>
+              </CellaCampo>
+              <CellaCampo>
+                <NumberField label="Età minima" value={form.etaMinimaBambino} onChangeText={setField('etaMinimaBambino')} />
+              </CellaCampo>
+              <CellaCampo>
+                <NumberField label="Età massima" value={form.etaMassimaBambino} onChangeText={setField('etaMassimaBambino')} />
+              </CellaCampo>
+            </GrigliaCampi>
+            <Text size="xs" className="text-muted-foreground">
+              Fascia {form.etaMinimaBambino || '0'}-{form.etaMassimaBambino || '0'} anni: paga il prezzo
+              bambini. Sotto {form.etaMinimaBambino || '0'} anni: ingresso gratuito.
+            </Text>
+          </SezioneForm>
 
-              <Text size="sm" className="font-semibold text-muted-foreground">
-                Quantità disponibili
-              </Text>
-              <HStack space="sm">
-                <NumberField
-                  label="Ombrelloni"
-                  value={form.totaleOmbrelloni}
-                  onChangeText={setField('totaleOmbrelloni')}
-                />
-                <NumberField
-                  label="Gazebo"
-                  value={form.totaleGazebi}
-                  onChangeText={setField('totaleGazebi')}
-                />
-              </HStack>
-              <HStack space="sm">
-                <NumberField
-                  label="Lettini"
-                  value={form.totaleLettini}
-                  onChangeText={setField('totaleLettini')}
-                />
-                <NumberField
-                  label="Sdraie"
-                  value={form.totaleSdraie}
-                  onChangeText={setField('totaleSdraie')}
-                />
-              </HStack>
+          <SezioneForm titolo="Quantità disponibili">
+            <GrigliaCampi>
+              <CellaCampo quattroColonne>
+                <NumberField label="Ombrelloni" value={form.totaleOmbrelloni} onChangeText={setField('totaleOmbrelloni')} />
+              </CellaCampo>
+              <CellaCampo quattroColonne>
+                <NumberField label="Gazebo" value={form.totaleGazebi} onChangeText={setField('totaleGazebi')} />
+              </CellaCampo>
+              <CellaCampo quattroColonne>
+                <NumberField label="Lettini" value={form.totaleLettini} onChangeText={setField('totaleLettini')} />
+              </CellaCampo>
+              <CellaCampo quattroColonne>
+                <NumberField label="Sdraie" value={form.totaleSdraie} onChangeText={setField('totaleSdraie')} />
+              </CellaCampo>
+            </GrigliaCampi>
+          </SezioneForm>
 
-              <HStack className="items-center justify-between">
-                <Text size="sm" className="font-medium">
-                  Imposta come listino attivo
-                </Text>
-                <Switch value={form.isActive} onValueChange={setField('isActive')} />
-              </HStack>
+          {error ? (
+            <Text size="sm" className="text-center text-destructive">
+              {error}
+            </Text>
+          ) : null}
 
-              {error ? (
-                <Text size="sm" className="text-center text-destructive">
-                  {error}
-                </Text>
-              ) : null}
-
-              <Button onPress={handleSubmit} disabled={isSubmitting}>
-                {isSubmitting ? (
-                  <ButtonSpinner />
-                ) : (
-                  <ButtonText>{editingItem ? 'Salva modifiche' : 'Crea inventario'}</ButtonText>
-                )}
-              </Button>
-              <Button variant="link" onPress={() => setIsFormOpen(false)}>
-                <ButtonText>Annulla</ButtonText>
-              </Button>
-            </VStack>
-          </ActionsheetScrollView>
-        </ActionsheetContent>
-      </Actionsheet>
+          {/* Telefono: Salva sopra, Annulla sotto. Da `md:` affiancati in basso a destra. */}
+          <Box className="w-full flex-col gap-2 md:flex-row-reverse">
+            <Button onPress={handleSubmit} disabled={isSubmitting} className="md:min-w-44">
+              {isSubmitting ? (
+                <ButtonSpinner />
+              ) : (
+                <ButtonText>{editingItem ? 'Salva modifiche' : 'Crea listino'}</ButtonText>
+              )}
+            </Button>
+            <PulsanteAnnulla onPress={() => setIsFormOpen(false)} />
+          </Box>
+        </VStack>
+      </FoglioAdattivo>
     </VStack>
   );
 }

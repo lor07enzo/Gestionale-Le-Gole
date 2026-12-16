@@ -25,6 +25,18 @@ export async function getVersioneApp(): Promise<VersioneApp> {
   return data;
 }
 
+// Il footer cliente (sezione "Scarica l'app", solo web) è montato da quasi ogni pagina: una sola
+// richiesta per sessione, condivisa. Se fallisce la cache si svuota e si riprova al montaggio dopo.
+let versioneAppCondivisa: Promise<VersioneApp> | null = null;
+
+export function getVersioneAppCondivisa(): Promise<VersioneApp> {
+  versioneAppCondivisa ??= getVersioneApp().catch((err: unknown) => {
+    versioneAppCondivisa = null;
+    throw err;
+  });
+  return versioneAppCondivisa;
+}
+
 export async function getServiziDisponibili(): Promise<ServiziDisponibili> {
   const { data } = await api.get<ServiziDisponibili>('/v1/servizi-disponibili/');
   ultimaRisposta = data;

@@ -9,12 +9,12 @@
 ## Configurazione (`ConfigurazioneAsporto`, singleton)
 - `attivo` (default True): spento blocca solo il self-service, la pagina cliente mostra "Ordini online non disponibili".
 - Primo turno `orario_apertura/chiusura`, secondo turno opzionale `_2` (entrambi o nessuno, non sovrapposti, il secondo inizia ≥ chiusura del primo). `orario_valido()`/`descrizione_orari()` sul modello.
-- `limite_prenotazioni_orario` (null = nessuno, min 1): numero massimo di **ordini distinti** per stesso data+ora, vale per tutti (staff incluso). Conteggio pubblico via `prenotazioni_per_orario/`. Gli slot pieni mostrano "Esaurito"; da 2 posti liberi in giù compare "N posti liberi" sotto lo slot.
+- `limite_prenotazioni_orario` (null = nessuno, min 1): numero massimo di **ordini distinti** per stesso data+ora, vale **solo per il self-service**: lo staff può superarlo (richiesta del cliente, dic. 2026), creazione e modifica orario comprese. Conteggio pubblico via `prenotazioni_per_orario/`. Gli slot pieni mostrano "Esaurito"; da 2 posti liberi in giù compare "N posti liberi" sotto lo slot.
 - `GiornoChiusoAsporto`: blocca solo l'anonimo. Calendario staff a tocco dentro Actionsheet (evita tocchi accidentali).
 
 ## Ordine (`PrenotazioneAsporto` + `VoceOrdine`)
 - Sempre **per oggi** (cliente e walk-in staff). `ora` = ritiro, slot da 15 minuti raggruppati per fascia oraria (`PickerOrarioAsporto`).
-- Validazione backend: orario dentro uno dei turni (tutti), giorno chiuso e servizio spento (solo anonimo), limite prenotazioni per orario (tutti).
+- Validazione backend: orario dentro uno dei turni (tutti), giorno chiuso e servizio spento (solo anonimo), limite prenotazioni per orario (solo anonimo).
 - Riga: prezzo snapshot server-side, quantità ≥ 1, prodotto non disponibile rifiutato solo all'anonimo.
 - Il frontend crea prima la prenotazione, poi le righe con `Promise.all` (una riga fallita = errore visibile).
 
@@ -31,4 +31,4 @@
 ## Ordini staff
 - `/staff/asporto/ordini`: oggi raggruppato in "Adesso" (±30'), "Più tardi", "Orario già passato" e "Annullati" (richiusi), riepilogo "in arrivo" + prossimo ritiro, aggiornamento silenzioso ogni minuto. Giorni passati in sola lettura, futuri non navigabili, calendario con conteggi.
 - Dettaglio `ordini/[ordineId]`: modifica righe (salvate subito) e orario/note (pulsante Salva), conferma, annulla. Il picker di modifica non disabilita slot passati.
-- `ordini/nuovo`: walk-in per oggi, prodotti anche nascosti, slot passati disabilitati (senza anticipo), pulsante fluttuante verso il riepilogo.
+- `ordini/nuovo`: walk-in per oggi, prodotti anche nascosti, nessun limite sugli orari (solo i turni): picker con `soloAvviso`, slot passati/pieni selezionabili in ambra ("Passato"/"Pieno") e avviso sotto il picker se scelti. Pulsante fluttuante verso il riepilogo.

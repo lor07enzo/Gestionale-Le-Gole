@@ -9,15 +9,8 @@ import { Text } from '@/components/ui/text';
 import { Input, InputField } from '@/components/ui/input';
 import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-  ActionsheetScrollView,
-} from '@/components/ui/actionsheet';
 import { AddIcon, ClockIcon, CloseIcon, Icon, LockIcon, PhoneIcon, RemoveIcon, SlidersIcon } from '@/components/ui/icon';
+import { FoglioAdattivo } from '../../../src/components/shared/FoglioAdattivo';
 import { createVoceOrdine, type Allergene, type Categoria, type Prodotto } from '../../../src/services/menu';
 import { createPrenotazioneAsporto, getRicevutaUrl } from '../../../src/services/prenotazioni';
 import { createCliente } from '../../../src/services/clienti';
@@ -385,94 +378,89 @@ function FiltriSheet({
   risultati: number;
 }>) {
   const haFiltriAttivi = filtriCategorie.size > 0 || filtriAllergeni.size > 0 || filtriPrezzo.size > 0;
+  // "Cancella tutti" accanto al titolo, solo con almeno un filtro attivo. Bersaglio di tocco ≥ 44px.
+  const cancellaTutti = haFiltriAttivi ? (
+    <Pressable
+      onPress={onClear}
+      accessibilityRole="button"
+      accessibilityLabel="Cancella tutti i filtri"
+      className="min-h-11 justify-center px-1"
+    >
+      <Text size="xs" className="font-semibold text-sky-700">
+        Cancella tutti
+      </Text>
+    </Pressable>
+  ) : null;
+
   return (
-    <Actionsheet isOpen={isOpen} onClose={onClose}>
-      <ActionsheetBackdrop />
-      <ActionsheetContent className="max-h-[85vh]" aria-label="Filtri">
-        <ActionsheetDragIndicatorWrapper>
-          <ActionsheetDragIndicator />
-        </ActionsheetDragIndicatorWrapper>
-        <ActionsheetScrollView className="w-full">
-          <VStack space="lg" className="w-full pb-6">
-            <HStack className="items-center justify-between">
-              <Heading size="md">Filtri</Heading>
-              {haFiltriAttivi ? (
-                <Pressable onPress={onClear} accessibilityRole="button" accessibilityLabel="Cancella tutti i filtri">
-                  <Text size="xs" className="font-semibold text-sky-700">
-                    Cancella tutti
-                  </Text>
-                </Pressable>
-              ) : null}
+    <FoglioAdattivo isOpen={isOpen} onClose={onClose} titolo="Filtri" azioneIntestazione={cancellaTutti}>
+      <VStack space="lg" className="w-full">
+        {categorie.length > 0 ? (
+          <VStack space="xs">
+            <Text size="sm" className="font-semibold text-sky-900">
+              Categoria
+            </Text>
+            <HStack space="xs" className="flex-wrap">
+              {categorie.map((categoria) => (
+                <FiltroChip
+                  key={categoria.id}
+                  label={categoria.nome}
+                  count={categoriaCounts.get(categoria.id) ?? 0}
+                  selected={filtriCategorie.has(categoria.id)}
+                  onPress={() => onToggleCategoria(categoria.id)}
+                />
+              ))}
             </HStack>
-
-            {categorie.length > 0 ? (
-              <VStack space="xs">
-                <Text size="sm" className="font-semibold text-sky-900">
-                  Categoria
-                </Text>
-                <HStack space="xs" className="flex-wrap">
-                  {categorie.map((categoria) => (
-                    <FiltroChip
-                      key={categoria.id}
-                      label={categoria.nome}
-                      count={categoriaCounts.get(categoria.id) ?? 0}
-                      selected={filtriCategorie.has(categoria.id)}
-                      onPress={() => onToggleCategoria(categoria.id)}
-                    />
-                  ))}
-                </HStack>
-              </VStack>
-            ) : null}
-
-            {allergeni.length > 0 ? (
-              <VStack space="xs">
-                <Text size="sm" className="font-semibold text-sky-900">
-                  Allergeni da evitare
-                </Text>
-                <Text size="2xs" className="text-sky-900/60">
-                  Nascondiamo i piatti che contengono uno o più degli allergeni selezionati.
-                </Text>
-                <HStack space="xs" className="flex-wrap">
-                  {allergeni.map((allergene) => (
-                    <FiltroChip
-                      key={allergene.id}
-                      label={allergene.icona ? `${allergene.icona} ${allergene.nome}` : allergene.nome}
-                      count={allergeneCounts.get(allergene.id) ?? 0}
-                      selected={filtriAllergeni.has(allergene.id)}
-                      onPress={() => onToggleAllergene(allergene.id)}
-                      tone="amber"
-                    />
-                  ))}
-                </HStack>
-              </VStack>
-            ) : null}
-
-            <VStack space="xs">
-              <Text size="sm" className="font-semibold text-sky-900">
-                Fascia di prezzo
-              </Text>
-              <HStack space="xs" className="flex-wrap">
-                {PREZZO_BUCKETS.map((bucket) => (
-                  <FiltroChip
-                    key={bucket.id}
-                    label={bucket.label}
-                    count={prezzoCounts.get(bucket.id) ?? 0}
-                    selected={filtriPrezzo.has(bucket.id)}
-                    onPress={() => onTogglePrezzo(bucket.id)}
-                  />
-                ))}
-              </HStack>
-            </VStack>
-
-            <Button onPress={onClose}>
-              <ButtonText>
-                Mostra {risultati} {risultati === 1 ? 'prodotto' : 'prodotti'}
-              </ButtonText>
-            </Button>
           </VStack>
-        </ActionsheetScrollView>
-      </ActionsheetContent>
-    </Actionsheet>
+        ) : null}
+
+        {allergeni.length > 0 ? (
+          <VStack space="xs">
+            <Text size="sm" className="font-semibold text-sky-900">
+              Allergeni da evitare
+            </Text>
+            <Text size="2xs" className="text-sky-900/60">
+              Nascondiamo i piatti che contengono uno o più degli allergeni selezionati.
+            </Text>
+            <HStack space="xs" className="flex-wrap">
+              {allergeni.map((allergene) => (
+                <FiltroChip
+                  key={allergene.id}
+                  label={allergene.icona ? `${allergene.icona} ${allergene.nome}` : allergene.nome}
+                  count={allergeneCounts.get(allergene.id) ?? 0}
+                  selected={filtriAllergeni.has(allergene.id)}
+                  onPress={() => onToggleAllergene(allergene.id)}
+                  tone="amber"
+                />
+              ))}
+            </HStack>
+          </VStack>
+        ) : null}
+
+        <VStack space="xs">
+          <Text size="sm" className="font-semibold text-sky-900">
+            Fascia di prezzo
+          </Text>
+          <HStack space="xs" className="flex-wrap">
+            {PREZZO_BUCKETS.map((bucket) => (
+              <FiltroChip
+                key={bucket.id}
+                label={bucket.label}
+                count={prezzoCounts.get(bucket.id) ?? 0}
+                selected={filtriPrezzo.has(bucket.id)}
+                onPress={() => onTogglePrezzo(bucket.id)}
+              />
+            ))}
+          </HStack>
+        </VStack>
+
+        <Button onPress={onClose}>
+          <ButtonText>
+            Mostra {risultati} {risultati === 1 ? 'prodotto' : 'prodotti'}
+          </ButtonText>
+        </Button>
+      </VStack>
+    </FoglioAdattivo>
   );
 }
 

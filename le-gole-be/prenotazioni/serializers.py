@@ -151,7 +151,11 @@ class PrenotazioneAsportoSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     "ora": f"Il servizio asporto è attivo {configurazione.descrizione_orari()}."
                 })
-            self._valida_limite_orario(configurazione, instance, data_richiesta, ora_richiesta)
+            # Il limite per orario blocca solo il self-service: lo staff può registrare quanti
+            # ordini vuole allo stesso orario (richiesta del cliente, dicembre 2026). Il frontend
+            # staff mostra solo un avviso quando l'orario è già pieno.
+            if _is_richiesta_pubblica(self.context):
+                self._valida_limite_orario(configurazione, instance, data_richiesta, ora_richiesta)
 
         return data
 
@@ -161,9 +165,8 @@ class PrenotazioneAsportoSerializer(serializers.ModelSerializer):
         # 2026-08-28 — sostituisce il precedente limite sui prodotti, sezione 15 di CLAUDE.md):
         # un unico valore globale, applicato automaticamente a *qualunque* orario, che conta il
         # numero di PRENOTAZIONI (ordini distinti) già confermate/in attesa per quella data+ora,
-        # non la somma delle quantità in esse. Vincolato per chiunque, staff incluso, stesso
-        # principio dell'orario apertura/chiusura — riflette quanti ordini separati la cucina/lo
-        # staff può gestire nella stessa finestra, non un gate solo sul self-service.
+        # non la somma delle quantità in esse. Chiamato solo per le richieste anonime: lo staff
+        # può superarlo (vedi validate()).
         limite_prenotazioni = configurazione.limite_prenotazioni_orario
         if limite_prenotazioni is None:
             return

@@ -66,12 +66,15 @@ function NotificaCountBadge({
   fontSize,
   offset,
   borderClassName,
+  borderColor,
 }: Readonly<{
   count: number;
   diameter: number;
   fontSize: number;
   offset: number;
   borderClassName: string;
+  // Colore letterale opzionale: ha la precedenza sulla classe (navbar staff scura).
+  borderColor?: string;
 }>) {
   // Fino a 99 il numero reale, non più un generico "9+" da una cifra sola: ora che il testo entra
   // davvero nel cerchio, il badge si allarga da sé (minWidth + paddingHorizontal) per due o tre
@@ -86,6 +89,7 @@ function NotificaCountBadge({
         height: diameter,
         minWidth: diameter,
         paddingHorizontal: label.length > 1 ? 3 : 0,
+        ...(borderColor ? { borderColor } : null),
       }}
     >
       {/*
@@ -385,7 +389,11 @@ export function NotificationsBanner() {
 // invece che nel foglio dal basso.
 const LARGHEZZA_SCHEDA_LATERALE = 768;
 
-export function NotificationsBell() {
+// Colori opzionali per adattare la campanella allo sfondo della navbar (scura nell'Area Staff).
+export function NotificationsBell({
+  iconColor,
+  badgeBorderColor,
+}: Readonly<{ iconColor?: string; badgeBorderColor?: string }> = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const { width } = useWindowDimensions();
   const laterale = width >= LARGHEZZA_SCHEDA_LATERALE;
@@ -514,7 +522,7 @@ export function NotificationsBell() {
           unreadCount > 0 ? `Notifiche prenotazioni, ${unreadCount} da leggere` : 'Notifiche prenotazioni'
         }
       >
-        <Icon as={BellIcon} size="md" className="text-sky-700" />
+        <Icon as={BellIcon} size="md" className="text-sky-700" color={iconColor} />
         {unreadCount > 0 ? (
           <NotificaCountBadge
             count={unreadCount}
@@ -522,6 +530,7 @@ export function NotificationsBell() {
             fontSize={10}
             offset={5}
             borderClassName="border-background"
+            borderColor={badgeBorderColor}
           />
         ) : null}
       </Pressable>

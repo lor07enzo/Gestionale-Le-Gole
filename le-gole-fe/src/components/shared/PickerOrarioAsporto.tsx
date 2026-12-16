@@ -15,6 +15,14 @@ export type TonoPicker = 'sky' | 'emerald';
 /** Perché uno slot non è selezionabile: già passato/troppo vicino, oppure al limite di prenotazioni. */
 export type StatoSlot = 'passato' | 'esaurito' | null;
 
+// Modalità `soloAvviso` (staff): lo slot passato/pieno resta selezionabile, evidenziato in ambra.
+// Colori letterali e non classi: amber resta lo stesso per entrambi i toni.
+const AVVISO_BORDO = '#fcd34d'; // amber-300
+const AVVISO_SFONDO = '#fffbeb'; // amber-50
+const AVVISO_TESTO = '#92400e'; // amber-800
+
+const ETICHETTA_AVVISO: Record<Exclude<StatoSlot, null>, string> = { passato: 'Passato', esaurito: 'Pieno' };
+
 // Classi scritte per esteso per ogni tono: Tailwind/NativeWind rileva solo stringhe letterali
 // complete, mai frammenti costruiti a runtime.
 const TONI = {
@@ -73,7 +81,16 @@ function slotTextClassName(t: Tono, selezionato: boolean, disabilitato: boolean)
   return t.slotTesto;
 }
 
-export function slotAccessibilityLabel(slot: string, stato: StatoSlot, residuoVisibile: number | null): string {
+export function slotAccessibilityLabel(
+  slot: string,
+  stato: StatoSlot,
+  residuoVisibile: number | null,
+  soloAvviso = false
+): string {
+  if (soloAvviso && stato === 'passato') return `Orario di ritiro ${slot}, già passato`;
+  if (soloAvviso && stato === 'esaurito') {
+    return `Orario di ritiro ${slot}, numero massimo di prenotazioni già raggiunto`;
+  }
   if (stato === 'passato') return `Orario di ritiro ${slot}, non più disponibile`;
   if (stato === 'esaurito') {
     return `Orario di ritiro ${slot}, esaurito: numero massimo di prenotazioni raggiunto per questo orario`;
@@ -91,11 +108,17 @@ type PickerOrarioAsportoProps = {
   tono?: TonoPicker;
   /** Fascia aperta al primo render (es. quella dell'orario già scelto, in modifica). */
   fasciaIniziale?: string | null;
+  /**
+   * Staff: gli slot passati o pieni restano selezionabili e mostrano solo un avviso
+   * ("Passato"/"Pieno") invece di spegnersi. Il cliente non lo usa mai.
+   */
+  soloAvviso?: boolean;
 };
 
 // Picker a due livelli dell'orario di ritiro: fasce orarie ("12:00-13:00") sempre visibili, tap per
 // espandere gli orari da 15 minuti al suo interno, un accordion alla volta. Uno slot non
 // selezionabile resta visibile ma spento; una fascia con tutti gli slot spenti non si espande.
+// Con `soloAvviso` nulla si spegne: passati e pieni sono solo evidenziati in ambra.
 export function PickerOrarioAsporto({
   blocchi,
   value,
@@ -104,6 +127,7 @@ export function PickerOrarioAsporto({
   residuoSlot,
   tono = 'sky',
   fasciaIniziale = null,
+  soloAvviso = false,
 }: Readonly<PickerOrarioAsportoProps>) {
   const t = TONI[tono];
   const [oraEspansa, setOraEspansa] = useState<string | null>(fasciaIniziale);
@@ -115,7 +139,7 @@ export function PickerOrarioAsporto({
         {blocchi.map((blocco) => {
           const espansa = blocco.ora === oraEspansa;
           const contieneSelezionato = blocco.slots.includes(value);
-          const spenta = blocco.slots.every((slot) => statoSlot(slot) !== null);
+          const spenta = !soloAvviso && blocco.slots.every((slot) => statoSlot(slot) !== null);
           return (
             <Pressable
               key={blocco.ora}
@@ -139,25 +163,37 @@ export function PickerOrarioAsporto({
         <HStack space="xs" className={t.pannello}>
           {slotsFasciaEspansa.map((slot) => {
             const stato = statoSlot(slot);
-            const disabilitato = stato !== null;
+            const disabilitato = !soloAvviso && stato !== null;
+            const inAvviso = soloAvviso && stato !== null;
             const selezionato = value === slot;
             const residuo = residuoSlot?.(slot) ?? null;
             const residuoVisibile =
-              !disabilitato && residuo !== null && residuo <= SOGLIA_AVVISO_RESIDUO_ORARIO ? residuo : null;
+              stato === null && residuo !== null && residuo <= SOGLIA_AVVISO_RESIDUO_ORARIO ? residuo : null;
             return (
               <VStack key={slot} className="items-center">
                 <Pressable
                   onPress={() => !disabilitato && onChange(slot)}
                   disabled={disabilitato}
                   accessibilityRole="button"
-                  accessibilityLabel={slotAccessibilityLabel(slot, stato, residuoVisibile)}
+                  accessibilityLabel={slotAccessibilityLabel(slot, stato, residuoVisibile, soloAvviso)}
+                  accessibilityState={{ selected: selezionato, disabled: disabilitato }}
                   className={`rounded-full border-2 px-3 py-1.5 ${slotClassName(t, selezionato, disabilitato)}`}
+                  style={inAvviso && !selezionato ? { borderColor: AVVISO_BORDO, backgroundColor: AVVISO_SFONDO } : undefined}
                 >
-                  <Text size="xs" className={slotTextClassName(t, selezionato, disabilitato)}>
+                  <Text
+                    size="xs"
+                    className={slotTextClassName(t, selezionato, disabilitato)}
+                    style={inAvviso && !selezionato ? { color: AVVISO_TESTO } : undefined}
+                  >
                     {slot}
-                    {stato === 'esaurito' ? ' · Esaurito' : ''}
+                    {!soloAvviso && stato === 'esaurito' ? ' · Esaurito' : ''}
                   </Text>
                 </Pressable>
+                {inAvviso ? (
+                  <Text style={{ fontSize: 9, color: AVVISO_TESTO }} className="font-semibold">
+                    {ETICHETTA_AVVISO[stato]}
+                  </Text>
+                ) : null}
                 {/* Didascalia FUORI dal bottone. Font via `style`, non `text-[9px]`: le classi
                     arbitrarie non vengono applicate da NativeWind (alpha) su web. */}
                 {residuoVisibile === null ? null : (

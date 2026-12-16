@@ -17,7 +17,27 @@ type SlotPickerPadelProps = {
    */
   slotCorrente?: string | null;
   emptyMessage?: string;
+  /**
+   * Solo staff: orari già iniziati. Se liberi restano selezionabili, evidenziati in ambra con la
+   * didascalia "passato" (il cliente invece non li vede proprio: `slotPadelFuturi`).
+   */
+  isPassato?: (ora: string) => boolean;
 };
+
+// Colori dell'avviso come letterali inline (stessi di PickerOrarioAsporto in modalità soloAvviso).
+const AVVISO_BORDO = '#fcd34d'; // amber-300
+const AVVISO_SFONDO = '#fffbeb'; // amber-50
+const AVVISO_TESTO = '#92400e'; // amber-800
+
+function didascaliaSlot(disponibile: boolean, isCorrente: boolean, passato: boolean): string | null {
+  if (!disponibile) return isCorrente ? 'attuale' : 'occupato';
+  return passato ? 'passato' : null;
+}
+
+function etichettaAccessibilita(ora: string, selezionabile: boolean, passato: boolean): string {
+  if (!selezionabile) return `Orario ${ora}, già prenotato`;
+  return passato ? `Orario ${ora}, già passato` : `Orario ${ora}`;
+}
 
 function slotClassName(isSelected: boolean, selezionabile: boolean): string {
   if (isSelected) return 'border-sky-600 bg-sky-600';
@@ -41,6 +61,7 @@ export function SlotPickerPadel({
   isLoading = false,
   slotCorrente = null,
   emptyMessage = 'Nessun orario prenotabile per questa data.',
+  isPassato,
 }: Readonly<SlotPickerPadelProps>) {
   if (isLoading) {
     return (
@@ -69,6 +90,9 @@ export function SlotPickerPadel({
           const isCorrente = slotCorrente === slot.ora;
           const selezionabile = slot.disponibile || isCorrente;
           const isSelected = value === slot.ora;
+          const passato = isPassato?.(slot.ora) ?? false;
+          const inAvviso = passato && selezionabile && !isSelected;
+          const didascalia = didascaliaSlot(slot.disponibile, isCorrente, passato);
 
           return (
             <Box key={slot.ora} className="w-1/3 p-1 md:w-1/4 lg:w-1/6">
@@ -77,23 +101,27 @@ export function SlotPickerPadel({
                 disabled={!selezionabile}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected, disabled: !selezionabile }}
-                accessibilityLabel={
-                  selezionabile ? `Orario ${slot.ora}` : `Orario ${slot.ora}, già prenotato`
-                }
+                accessibilityLabel={etichettaAccessibilita(slot.ora, selezionabile, passato)}
                 className={`min-h-11 items-center justify-center rounded-xl border-2 px-2 py-2 ${slotClassName(
                   isSelected,
                   selezionabile
                 )}`}
+                style={inAvviso ? { borderColor: AVVISO_BORDO, backgroundColor: AVVISO_SFONDO } : undefined}
               >
-                <Text size="sm" className={`font-bold ${slotTextClassName(isSelected, selezionabile)}`}>
+                <Text
+                  size="sm"
+                  className={`font-bold ${slotTextClassName(isSelected, selezionabile)}`}
+                  style={inAvviso ? { color: AVVISO_TESTO } : undefined}
+                >
                   {slot.ora}
                 </Text>
-                {!slot.disponibile ? (
+                {didascalia ? (
                   <Text
                     size="2xs"
                     className={isSelected ? 'text-white/80' : 'text-slate-500'}
+                    style={inAvviso ? { color: AVVISO_TESTO } : undefined}
                   >
-                    {isCorrente ? 'attuale' : 'occupato'}
+                    {didascalia}
                   </Text>
                 ) : null}
               </Pressable>

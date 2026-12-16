@@ -1,11 +1,11 @@
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { VStack } from '@/components/ui/vstack';
-import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import { AddIcon, RemoveIcon } from '@/components/ui/icon';
 import type { PiscinaSheetsValue } from '../../../../context/PiscinaSheetsContext';
+import { PulsanteAnnulla } from '../../../shared/PulsanteAnnulla';
 
 // Numeri contigui mostrati come intervallo compatto, altrimenti elencati singolarmente. La
 // differenza assoluta (non solo +1) riconosce come contiguo anche l'ordine decrescente.
@@ -37,6 +37,7 @@ export function AddPostazioneForm({ sheets }: Readonly<{ sheets: PiscinaSheetsVa
     sheetError,
     isSubmittingSheet,
     confirmAddPostazione,
+    closeSheet,
   } = sheets;
 
   const capacita = newTipo === 'OMBRELLONE' ? capacitaOmbrelloni : capacitaGazebi;
@@ -48,14 +49,6 @@ export function AddPostazioneForm({ sheets }: Readonly<{ sheets: PiscinaSheetsVa
 
   return (
     <>
-      <VStack space="xs">
-        <Heading size="md">Nuova postazione</Heading>
-        <Text size="xs" className="text-sky-900/70">
-          Scegli se è un ombrellone o un gazebo: il numero viene assegnato in automatico (il primo
-          libero) e la postazione compare al centro della mappa, pronta da trascinare nella
-          posizione giusta.
-        </Text>
-      </VStack>
       <HStack space="sm">
         <VStack space="xs" className="flex-1">
           <Button
@@ -223,13 +216,22 @@ export function AddPostazioneForm({ sheets }: Readonly<{ sheets: PiscinaSheetsVa
           {sheetError}
         </Text>
       ) : null}
-      <Button onPress={confirmAddPostazione} disabled={isSubmittingSheet || limiteRaggiunto}>
-        {isSubmittingSheet ? (
-          <ButtonSpinner />
-        ) : (
-          <ButtonText>{quantita > 1 ? `Aggiungi ${quantita} gazebi` : 'Aggiungi'}</ButtonText>
-        )}
-      </Button>
+      {/* Telefono: Aggiungi sopra, Annulla sotto. Da `md:` affiancati in basso a destra, come nei
+          form listino e nuovo cliente. */}
+      <Box className="w-full flex-col gap-2 md:flex-row-reverse">
+        <Button
+          onPress={confirmAddPostazione}
+          disabled={isSubmittingSheet || limiteRaggiunto}
+          className="md:min-w-44"
+        >
+          {isSubmittingSheet ? (
+            <ButtonSpinner />
+          ) : (
+            <ButtonText>{quantita > 1 ? `Aggiungi ${quantita} gazebi` : 'Aggiungi'}</ButtonText>
+          )}
+        </Button>
+        <PulsanteAnnulla onPress={closeSheet} />
+      </Box>
     </>
   );
 }

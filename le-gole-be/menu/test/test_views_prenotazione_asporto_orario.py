@@ -210,8 +210,8 @@ class TestLimitePrenotazioniOrario:
     # limite sui prodotti — sezione 15 di CLAUDE.md) — un unico valore globale, applicato
     # automaticamente a *qualunque* orario (non scelto per singola fascia), che conta il numero
     # di prenotazioni (non la somma delle quantità in esse) già presenti per quella data+ora.
-    # Vincolato per chiunque, staff incluso — stesso principio dell'orario apertura/chiusura
-    # sopra, a differenza di GiornoChiusoAsporto che bypassa solo lo staff.
+    # Blocca solo il self-service anonimo: lo staff può superarlo (dicembre 2026), mentre resta
+    # vincolato ai turni come per l'orario apertura/chiusura sopra.
     def _imposta_limite(self, limite):
         configurazione = ConfigurazioneAsporto.get_solo()
         configurazione.limite_prenotazioni_orario = limite
@@ -250,12 +250,34 @@ class TestLimitePrenotazioniOrario:
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert "ora" in response.data
 
-    def test_rifiuta_se_supera_il_limite_anche_per_lo_staff(self, auth_client):
+    def test_lo_staff_puo_superare_il_limite(self, auth_client):
         self._imposta_limite(3)
         for _ in range(3):
             PrenotazioneAsportoFactory(data="2026-08-20", ora="12:15")
         cliente = ClienteFactory()
         payload = {"cliente_id": str(cliente.pk), "data": "2026-08-20", "ora": "12:15"}
+
+        response = auth_client.post(reverse("prenotazione-asporto-list"), payload, format="json")
+
+        assert response.status_code == status.HTTP_201_CREATED
+
+    def test_lo_staff_puo_spostare_un_ordine_su_un_orario_pieno(self, auth_client):
+        self._imposta_limite(1)
+        PrenotazioneAsportoFactory(data="2026-08-20", ora="12:15")
+        prenotazione = PrenotazioneAsportoFactory(data="2026-08-20", ora="12:00")
+
+        response = auth_client.patch(
+            reverse("prenotazione-asporto-detail", args=[prenotazione.pk]),
+            {"ora": "12:15"},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+
+    def test_lo_staff_resta_vincolato_ai_turni(self, auth_client):
+        # Solo il limite per orario è aggirabile dallo staff: l'orario fuori dai turni no.
+        cliente = ClienteFactory()
+        payload = {"cliente_id": str(cliente.pk), "data": "2026-08-20", "ora": "23:30"}
 
         response = auth_client.post(reverse("prenotazione-asporto-list"), payload, format="json")
 
@@ -297,16 +319,3 @@ class TestLimitePrenotazioniOrario:
             format="json",
         )
         assert response.status_code == status.HTTP_200_OK
-
-    def test_patch_che_sposta_verso_un_orario_gia_pieno_viene_rifiutato(self, auth_client):
-        self._imposta_limite(1)
-        PrenotazioneAsportoFactory(data="2026-08-20", ora="13:00")
-        prenotazione = PrenotazioneAsportoFactory(data="2026-08-20", ora="12:15")
-
-        response = auth_client.patch(
-            reverse("prenotazione-asporto-detail", args=[prenotazione.pk]),
-            {"ora": "13:00"},
-            format="json",
-        )
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert "ora" in response.data

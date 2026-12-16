@@ -292,8 +292,13 @@ APP_STORE_URL_ANDROID = env.str(
     'APP_STORE_URL_ANDROID',
     default='https://play.google.com/store/apps/details?id=com.osterialegole.legole',
 )
-# Vuoto finché l'app non è sull'App Store: senza un link il blocco su iOS non scatta.
-APP_STORE_URL_IOS = env.str('APP_STORE_URL_IOS', default='')
+# App su App Store dal 6/11/2026: il link canonico è il default, come per Android, così anche in
+# locale il footer web mostra il pulsante App Store. Su Render resta comunque la variabile.
+# Vuota = nessun blocco iOS e nessun pulsante App Store.
+APP_STORE_URL_IOS = env.str(
+    'APP_STORE_URL_IOS',
+    default='https://apps.apple.com/it/app/le-gole/id6828014162',
+)
 
 # Cloudinary: storage per i file media (es. Prodotto.immagine, menu/models.py) — il filesystem di
 # Render è effimero (si svuota ad ogni deploy, sezione 12), quindi le immagini non possono vivere

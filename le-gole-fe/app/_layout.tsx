@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AggiornamentoObbligatorio } from '../src/components/shared/AggiornamentoObbligatorio';
 import { AreaSicura } from '../src/components/shared/AreaSicura';
+import { IntroAnimata } from '../src/components/shared/IntroAnimata';
 import { AuthProvider } from '../src/context/AuthContext';
 import { ascoltaTapNotifica, configuraNotificheInPrimoPiano } from '../src/utils/push';
 
@@ -33,6 +34,8 @@ export default function RootLayout() {
               <Stack screenOptions={{ headerShown: false }} />
             </AuthProvider>
           </AreaSicura>
+          {/* Sopra l'app (che intanto si monta e carica i dati), sotto l'aggiornamento obbligatorio. */}
+          <IntroAnimata />
           <AggiornamentoObbligatorio />
         </GluestackUIProvider>
       </SafeAreaProvider>

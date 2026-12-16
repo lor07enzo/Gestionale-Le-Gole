@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Image, Platform, Pressable, ScrollView } from 'react-native';
+import { Alert, Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
@@ -24,17 +24,6 @@ import {
   TrashIcon,
 } from '@/components/ui/icon';
 import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-  ActionsheetIcon,
-  ActionsheetItem,
-  ActionsheetItemText,
-  ActionsheetScrollView,
-} from '@/components/ui/actionsheet';
-import {
   createAllergene,
   createCategoria,
   createProdotto,
@@ -52,6 +41,8 @@ import {
   type ImmagineProdottoFile,
   type Prodotto,
 } from '../../services/menu';
+import { FoglioAdattivo } from '../shared/FoglioAdattivo';
+import { MenuAzioni, type Azione } from '../shared/MenuAzioni';
 import { CatalogListEditor } from './CatalogListEditor';
 import { extractErrorMessage } from '../../utils/errors';
 
@@ -248,11 +239,17 @@ function ProdottoRow({
   onToggleDisponibile,
 }: Readonly<ProdottoRowProps>) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-
-  const runAction = (action: () => void) => {
-    setIsMenuOpen(false);
-    action();
-  };
+  const menuButtonRef = useRef<View>(null);
+  const azioni: Azione[] = [
+    { label: 'Modifica', icon: EditIcon, onPress: onEdit },
+    {
+      label: prodotto.disponibile ? 'Nascondi dal menu' : 'Mostra nel menu',
+      icon: prodotto.disponibile ? EyeOffIcon : EyeIcon,
+      tono: 'avviso',
+      onPress: onToggleDisponibile,
+    },
+    { label: 'Elimina', icon: TrashIcon, tono: 'pericolo', onPress: onDelete },
+  ];
 
   return (
     <HStack
@@ -290,12 +287,13 @@ function ProdottoRow({
               {formatPrezzo(prodotto.prezzo)}
             </Text>
             <Pressable
+              ref={menuButtonRef}
               onPress={() => setIsMenuOpen(true)}
               accessibilityRole="button"
               accessibilityLabel={`Azioni per ${prodotto.nome}`}
               className="h-8 w-8 items-center justify-center rounded-full active:bg-sky-100"
             >
-              <ActionsheetIcon as={ThreeDotsIcon} className="text-sky-700" />
+              <Icon as={ThreeDotsIcon} size="md" className="text-sky-700" />
             </Pressable>
           </HStack>
         </HStack>
@@ -350,37 +348,13 @@ function ProdottoRow({
         ) : null}
       </VStack>
 
-      <Actionsheet isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)}>
-        <ActionsheetBackdrop />
-        <ActionsheetContent aria-label={`Azioni per ${prodotto.nome}`}>
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator />
-          </ActionsheetDragIndicatorWrapper>
-
-          <VStack space="xs" className="w-full pb-4 pt-1">
-            <Heading size="sm" className="px-1 pb-2">
-              {prodotto.nome}
-            </Heading>
-
-            <ActionsheetItem onPress={() => runAction(onEdit)}>
-              <ActionsheetIcon as={EditIcon} className="text-sky-700" />
-              <ActionsheetItemText>Modifica</ActionsheetItemText>
-            </ActionsheetItem>
-
-            <ActionsheetItem onPress={() => runAction(onToggleDisponibile)}>
-              <ActionsheetIcon as={prodotto.disponibile ? EyeOffIcon : EyeIcon} className="text-amber-700" />
-              <ActionsheetItemText className="text-amber-700">
-                {prodotto.disponibile ? 'Nascondi dal menu' : 'Mostra nel menu'}
-              </ActionsheetItemText>
-            </ActionsheetItem>
-
-            <ActionsheetItem onPress={() => runAction(onDelete)}>
-              <ActionsheetIcon as={TrashIcon} className="text-destructive" />
-              <ActionsheetItemText className="text-destructive">Elimina</ActionsheetItemText>
-            </ActionsheetItem>
-          </VStack>
-        </ActionsheetContent>
-      </Actionsheet>
+      <MenuAzioni
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        titolo={prodotto.nome}
+        azioni={azioni}
+        ancora={menuButtonRef}
+      />
     </HStack>
   );
 }
@@ -1058,228 +1032,212 @@ export function useMenuAsportoCatalogo({ scrollViewRef }: UseMenuAsportoCatalogo
 
       {/* Foglio "Gestisci categorie e allergeni": setup occasionale, tenuto fuori dal
           flusso principale (aggiungere/modificare prodotti) per non affollarlo. */}
-      <Actionsheet isOpen={isManageOpen} onClose={() => setIsManageOpen(false)}>
-        <ActionsheetBackdrop />
-        <ActionsheetContent aria-label="Gestisci categorie e allergeni" className="max-h-[85vh]">
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator />
-          </ActionsheetDragIndicatorWrapper>
+      <FoglioAdattivo
+        isOpen={isManageOpen}
+        onClose={() => setIsManageOpen(false)}
+        titolo="Categorie e allergeni"
+        sottotitolo="Ogni prodotto va assegnato a una categoria; gli allergeni sono opzionali."
+      >
+        <VStack space="lg" className="w-full">
 
-          <ActionsheetScrollView className="w-full">
-            <VStack space="lg" className="w-full pb-6">
-              <VStack>
-                <Heading size="md">Categorie e Allergeni</Heading>
-                <Text size="xs" className="text-muted-foreground">
-                  Ogni prodotto va assegnato a una categoria; gli allergeni sono opzionali.
-                </Text>
-              </VStack>
+          <CatalogListEditor
+            label="Categorie"
+            placeholder="Es. Pizze"
+            emptyText="Nessuna categoria creata ancora."
+            items={categorie}
+            isLoading={isLoadingCategorie}
+            onCreate={handleCreateCategoria}
+            onDelete={handleDeleteCategoria}
+            deleteConfirmMessage={(item) =>
+              `"${item.nome}" verrà eliminata. Non è possibile eliminare una categoria che ha ancora prodotti collegati.`
+            }
+          />
 
-              <CatalogListEditor
-                label="Categorie"
-                placeholder="Es. Pizze"
-                emptyText="Nessuna categoria creata ancora."
-                items={categorie}
-                isLoading={isLoadingCategorie}
-                onCreate={handleCreateCategoria}
-                onDelete={handleDeleteCategoria}
-                deleteConfirmMessage={(item) =>
-                  `"${item.nome}" verrà eliminata. Non è possibile eliminare una categoria che ha ancora prodotti collegati.`
-                }
-              />
+          <CatalogListEditor
+            label="Allergeni"
+            placeholder="Es. Coloranti"
+            emptyText="Nessun allergene creato ancora."
+            items={allergeni}
+            isLoading={isLoadingAllergeni}
+            iconOptions={ALLERGENE_ICONA_PRESET}
+            onCreate={handleCreateAllergene}
+            onDelete={handleDeleteAllergene}
+            deleteConfirmMessage={(item) =>
+              `"${item.nome}" verrà eliminato e scollegato da tutti i prodotti che lo avevano assegnato.`
+            }
+          />
 
-              <CatalogListEditor
-                label="Allergeni"
-                placeholder="Es. Coloranti"
-                emptyText="Nessun allergene creato ancora."
-                items={allergeni}
-                isLoading={isLoadingAllergeni}
-                iconOptions={ALLERGENE_ICONA_PRESET}
-                onCreate={handleCreateAllergene}
-                onDelete={handleDeleteAllergene}
-                deleteConfirmMessage={(item) =>
-                  `"${item.nome}" verrà eliminato e scollegato da tutti i prodotti che lo avevano assegnato.`
-                }
-              />
+          <Button variant="outline" className="border-sky-300" onPress={() => setIsManageOpen(false)}>
+            <ButtonText>Chiudi</ButtonText>
+          </Button>
+        </VStack>
+      </FoglioAdattivo>
 
-              <Button variant="outline" className="border-sky-300" onPress={() => setIsManageOpen(false)}>
-                <ButtonText>Chiudi</ButtonText>
+      <FoglioAdattivo
+        isOpen={isFormOpen}
+        onClose={() => setIsFormOpen(false)}
+        titolo={editingItem ? 'Modifica prodotto' : 'Nuovo prodotto'}
+      >
+        <VStack space="md" className="w-full">
+
+          <VStack space="sm" className="items-center">
+            <Box className="h-28 w-28 items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-sky-200 bg-sky-50">
+              {pendingImagePreviewUri || editingItem?.immagine ? (
+                <Image
+                  source={{ uri: pendingImagePreviewUri ?? editingItem?.immagine ?? undefined }}
+                  className="h-full w-full"
+                  resizeMode="cover"
+                />
+              ) : (
+                <Icon as={ImageIcon} size="xl" className="text-sky-300" />
+              )}
+            </Box>
+            <HStack space="sm">
+              <Button size="sm" variant="outline" className="border-sky-300" onPress={() => handlePickImage('camera')}>
+                <ButtonText>📷 Scatta foto</ButtonText>
               </Button>
-            </VStack>
-          </ActionsheetScrollView>
-        </ActionsheetContent>
-      </Actionsheet>
+              <Button size="sm" variant="outline" className="border-sky-300" onPress={() => handlePickImage('library')}>
+                <ButtonText>🖼️ Galleria</ButtonText>
+              </Button>
+            </HStack>
+            {imageError ? (
+              <Text size="xs" className="text-destructive">
+                {imageError}
+              </Text>
+            ) : null}
+          </VStack>
 
-      <Actionsheet isOpen={isFormOpen} onClose={() => setIsFormOpen(false)}>
-        <ActionsheetBackdrop />
-        <ActionsheetContent className="max-h-[85vh]">
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator />
-          </ActionsheetDragIndicatorWrapper>
+          <VStack space="xs">
+            <Text size="sm" className="font-medium">
+              Nome
+            </Text>
+            <Input>
+              <InputField
+                placeholder="Es. Pizza Margherita"
+                value={form.nome}
+                onChangeText={setField('nome')}
+              />
+            </Input>
+          </VStack>
 
-          <ActionsheetScrollView className="w-full">
-            <VStack space="md" className="w-full pb-6">
-              <Heading size="md">{editingItem ? 'Modifica Prodotto' : 'Nuovo Prodotto'}</Heading>
+          <VStack space="xs">
+            <Text size="sm" className="font-medium">
+              Categoria
+            </Text>
+            <HStack space="xs" className="flex-wrap">
+              {categorie.map((cat) => {
+                const selezionata = cat.id === form.categoriaId;
+                return (
+                  <Pressable
+                    key={cat.id}
+                    onPress={() => setField('categoriaId')(cat.id)}
+                    className={`rounded-full border px-3 py-1.5 ${
+                      selezionata ? 'border-sky-500 bg-sky-100' : 'border-sky-200 bg-white'
+                    }`}
+                  >
+                    <Text
+                      size="xs"
+                      className={selezionata ? 'font-semibold text-sky-800' : 'text-sky-900/70'}
+                    >
+                      {cat.nome}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </HStack>
+            {categoriaSelezionata ? null : (
+              <Text size="xs" className="text-muted-foreground">
+                Seleziona una categoria tra quelle create.
+              </Text>
+            )}
+          </VStack>
 
-              <VStack space="sm" className="items-center">
-                <Box className="h-28 w-28 items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-sky-200 bg-sky-50">
-                  {pendingImagePreviewUri || editingItem?.immagine ? (
-                    <Image
-                      source={{ uri: pendingImagePreviewUri ?? editingItem?.immagine ?? undefined }}
-                      className="h-full w-full"
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <Icon as={ImageIcon} size="xl" className="text-sky-300" />
-                  )}
-                </Box>
-                <HStack space="sm">
-                  <Button size="sm" variant="outline" className="border-sky-300" onPress={() => handlePickImage('camera')}>
-                    <ButtonText>📷 Scatta foto</ButtonText>
-                  </Button>
-                  <Button size="sm" variant="outline" className="border-sky-300" onPress={() => handlePickImage('library')}>
-                    <ButtonText>🖼️ Galleria</ButtonText>
-                  </Button>
-                </HStack>
-                {imageError ? (
-                  <Text size="xs" className="text-destructive">
-                    {imageError}
-                  </Text>
-                ) : null}
-              </VStack>
+          <VStack space="xs">
+            <Text size="sm" className="font-medium">
+              Descrizione (opzionale)
+            </Text>
+            <Input>
+              <InputField
+                placeholder="Es. Pomodoro, mozzarella, basilico"
+                value={form.descrizione}
+                onChangeText={setField('descrizione')}
+              />
+            </Input>
+          </VStack>
 
-              <VStack space="xs">
-                <Text size="sm" className="font-medium">
-                  Nome
-                </Text>
-                <Input>
-                  <InputField
-                    placeholder="Es. Pizza Margherita"
-                    value={form.nome}
-                    onChangeText={setField('nome')}
-                  />
-                </Input>
-              </VStack>
-
-              <VStack space="xs">
-                <Text size="sm" className="font-medium">
-                  Categoria
-                </Text>
-                <HStack space="xs" className="flex-wrap">
-                  {categorie.map((cat) => {
-                    const selezionata = cat.id === form.categoriaId;
-                    return (
-                      <Pressable
-                        key={cat.id}
-                        onPress={() => setField('categoriaId')(cat.id)}
-                        className={`rounded-full border px-3 py-1.5 ${
-                          selezionata ? 'border-sky-500 bg-sky-100' : 'border-sky-200 bg-white'
-                        }`}
+          <VStack space="xs">
+            <Text size="sm" className="font-medium">
+              Allergeni (opzionale)
+            </Text>
+            {allergeni.length === 0 ? (
+              <Text size="xs" className="text-muted-foreground">
+                Nessun allergene creato ancora — puoi aggiungerne uno dal pulsante ⚙️ in alto.
+              </Text>
+            ) : (
+              <HStack space="xs" className="flex-wrap">
+                {allergeni.map((allergene) => {
+                  const selezionato = form.allergeneIds.includes(allergene.id);
+                  return (
+                    <Pressable
+                      key={allergene.id}
+                      onPress={() => toggleAllergene(allergene.id)}
+                      className={`flex-row items-center gap-1 rounded-full border px-3 py-1.5 ${
+                        selezionato ? 'border-amber-400 bg-amber-100' : 'border-sky-200 bg-white'
+                      }`}
+                    >
+                      {allergene.icona ? <Text size="xs">{allergene.icona}</Text> : null}
+                      <Text
+                        size="xs"
+                        className={selezionato ? 'font-semibold text-amber-800' : 'text-sky-900/70'}
                       >
-                        <Text
-                          size="xs"
-                          className={selezionata ? 'font-semibold text-sky-800' : 'text-sky-900/70'}
-                        >
-                          {cat.nome}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </HStack>
-                {!categoriaSelezionata ? (
-                  <Text size="xs" className="text-muted-foreground">
-                    Seleziona una categoria tra quelle create.
-                  </Text>
-                ) : null}
-              </VStack>
-
-              <VStack space="xs">
-                <Text size="sm" className="font-medium">
-                  Descrizione (opzionale)
-                </Text>
-                <Input>
-                  <InputField
-                    placeholder="Es. Pomodoro, mozzarella, basilico"
-                    value={form.descrizione}
-                    onChangeText={setField('descrizione')}
-                  />
-                </Input>
-              </VStack>
-
-              <VStack space="xs">
-                <Text size="sm" className="font-medium">
-                  Allergeni (opzionale)
-                </Text>
-                {allergeni.length === 0 ? (
-                  <Text size="xs" className="text-muted-foreground">
-                    Nessun allergene creato ancora — puoi aggiungerne uno dal pulsante ⚙️ in alto.
-                  </Text>
-                ) : (
-                  <HStack space="xs" className="flex-wrap">
-                    {allergeni.map((allergene) => {
-                      const selezionato = form.allergeneIds.includes(allergene.id);
-                      return (
-                        <Pressable
-                          key={allergene.id}
-                          onPress={() => toggleAllergene(allergene.id)}
-                          className={`flex-row items-center gap-1 rounded-full border px-3 py-1.5 ${
-                            selezionato ? 'border-amber-400 bg-amber-100' : 'border-sky-200 bg-white'
-                          }`}
-                        >
-                          {allergene.icona ? <Text size="xs">{allergene.icona}</Text> : null}
-                          <Text
-                            size="xs"
-                            className={selezionato ? 'font-semibold text-amber-800' : 'text-sky-900/70'}
-                          >
-                            {allergene.nome}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </HStack>
-                )}
-              </VStack>
-
-              <VStack space="xs">
-                <Text size="sm" className="font-medium">
-                  Prezzo (€)
-                </Text>
-                <Input>
-                  <InputField
-                    placeholder="Es. 6.50"
-                    keyboardType="decimal-pad"
-                    value={form.prezzo}
-                    onChangeText={setField('prezzo')}
-                  />
-                </Input>
-              </VStack>
-
-              <HStack className="items-center justify-between">
-                <Text size="sm" className="font-medium">
-                  Visibile nel menu
-                </Text>
-                <Switch value={form.disponibile} onValueChange={setField('disponibile')} />
+                        {allergene.nome}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </HStack>
+            )}
+          </VStack>
 
-              {error ? (
-                <Text size="sm" className="text-center text-destructive">
-                  {error}
-                </Text>
-              ) : null}
+          <VStack space="xs">
+            <Text size="sm" className="font-medium">
+              Prezzo (€)
+            </Text>
+            <Input>
+              <InputField
+                placeholder="Es. 6.50"
+                keyboardType="decimal-pad"
+                value={form.prezzo}
+                onChangeText={setField('prezzo')}
+              />
+            </Input>
+          </VStack>
 
-              <Button onPress={handleSubmit} disabled={isSubmitting}>
-                {isSubmitting ? (
-                  <ButtonSpinner />
-                ) : (
-                  <ButtonText>{editingItem ? 'Salva modifiche' : 'Crea prodotto'}</ButtonText>
-                )}
-              </Button>
-              <Button variant="link" onPress={() => setIsFormOpen(false)}>
-                <ButtonText>Annulla</ButtonText>
-              </Button>
-            </VStack>
-          </ActionsheetScrollView>
-        </ActionsheetContent>
-      </Actionsheet>
+          <HStack className="items-center justify-between">
+            <Text size="sm" className="font-medium">
+              Visibile nel menu
+            </Text>
+            <Switch value={form.disponibile} onValueChange={setField('disponibile')} />
+          </HStack>
+
+          {error ? (
+            <Text size="sm" className="text-center text-destructive">
+              {error}
+            </Text>
+          ) : null}
+
+          <Button onPress={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? (
+              <ButtonSpinner />
+            ) : (
+              <ButtonText>{editingItem ? 'Salva modifiche' : 'Crea prodotto'}</ButtonText>
+            )}
+          </Button>
+          <Button variant="link" onPress={() => setIsFormOpen(false)}>
+            <ButtonText>Annulla</ButtonText>
+          </Button>
+        </VStack>
+      </FoglioAdattivo>
     </>
   );
 

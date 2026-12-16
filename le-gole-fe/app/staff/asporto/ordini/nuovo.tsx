@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/icon';
 import { StaffPageHeader } from '../../../../src/components/staff/StaffPageHeader';
 import { PickerOrarioAsporto, type StatoSlot } from '../../../../src/components/shared/PickerOrarioAsporto';
+import { AvvisoOrarioStaff } from '../../../../src/components/shared/AvvisoOrarioStaff';
 import { descrizioneOrari, isOraInFinestre, residuoPrenotazioni, slotTuttiITurni } from '../../../../src/utils/asporto';
 import { extractErrorMessage } from '../../../../src/utils/errors';
 import { createCliente } from '../../../../src/services/clienti';
@@ -127,6 +128,20 @@ function ProdottoPickerRow({
   );
 }
 
+// Avviso (mai un blocco) sull'orario scelto: lo staff può creare l'ordine comunque.
+function AvvisoOrario({
+  ora,
+  stato,
+  limite,
+}: Readonly<{ ora: string; stato: StatoSlot; limite: number | null }>) {
+  if (stato === null) return null;
+  const messaggio =
+    stato === 'passato'
+      ? `L'orario ${ora} è già passato.`
+      : `Per le ${ora} è già stato raggiunto il massimo di ${limite ?? 0} prenotazioni.`;
+  return <AvvisoOrarioStaff messaggio={messaggio} nota="Puoi creare l'ordine lo stesso." />;
+}
+
 function validateOra(value: string, configurazione: ConfigurazioneAsporto | null): string | null {
   if (!value.trim()) return "Inserisci l'orario di ritiro.";
   const minuti = parseHHMMToMinutes(value);
@@ -199,12 +214,9 @@ export default function NuovoOrdineAsportoScreen() {
   );
   const totaleArticoli = useMemo(() => cartLines.reduce((sum, line) => sum + line.quantita, 0), [cartLines]);
 
-  // Limite globale di PRENOTAZIONI per orario (ConfigurazioneAsporto.limite_prenotazioni_orario,
-  // sezione 15) — vincolato anche per lo staff (a differenza dell'anticipo minimo, che qui non
-  // esiste affatto): riflette quanti ordini distinti la cucina/lo staff può gestire nella stessa
-  // finestra, non un gate sul solo canale online. Il submit crea sempre esattamente UNA
-  // prenotazione, a prescindere da quanti prodotti/righe contiene il carrello che si sta
-  // componendo — basta confrontare quante prenotazioni ci sono già con il limite.
+  // Limite globale di PRENOTAZIONI per orario (ConfigurazioneAsporto.limite_prenotazioni_orario):
+  // per lo staff è solo informativo. Lo slot pieno resta selezionabile con un avviso, e il backend
+  // lo applica solo al self-service.
   const limitePrenotazioniOrario = configurazione?.limite_prenotazioni_orario ?? null;
 
   // La ScrollView della pagina — serve solo su nativo, per `scrollToCarrello()` sotto
@@ -304,10 +316,6 @@ export default function NuovoOrdineAsportoScreen() {
     }
     if (cartLines.length === 0) {
       setError("Aggiungi almeno un prodotto all'ordine.");
-      return;
-    }
-    if (isSlotEsaurito(ora.trim())) {
-      setError('Numero massimo di prodotti raggiunto per questo orario: scegli un altro orario.');
       return;
     }
 
@@ -446,15 +454,17 @@ export default function NuovoOrdineAsportoScreen() {
                 *
               </Text>
             </HStack>
-            {/* Stesso picker delle pagine cliente, ma senza anticipo minimo: lo staff vede la
-                cucina e può registrare un walk-in per "adesso". Spenti solo gli orari già passati. */}
+            {/* Stesso picker delle pagine cliente, ma senza limitazioni: orari passati e pieni
+                restano selezionabili, segnalati in ambra, con un avviso sotto se scelti. */}
             <PickerOrarioAsporto
               blocchi={blocchiOrario}
               value={ora}
               onChange={setOra}
               statoSlot={statoSlot}
               residuoSlot={residuoSlot}
+              soloAvviso
             />
+            {ora ? <AvvisoOrario ora={ora} stato={statoSlot(ora)} limite={limitePrenotazioniOrario} /> : null}
 
             {configurazione ? (
               <Text size="2xs" className="text-muted-foreground">
@@ -464,10 +474,10 @@ export default function NuovoOrdineAsportoScreen() {
             {limitePrenotazioniOrario !== null ? (
               <VStack space="xs">
                 <Text size="2xs" className="text-muted-foreground">
-                  Ogni orario accetta al massimo {limitePrenotazioniOrario} prenotazioni.
+                  Online ogni orario accetta al massimo {limitePrenotazioniOrario} prenotazioni.
                 </Text>
                 <Text size="2xs" className="text-muted-foreground">
-                  Quando restano pochi posti, lo slot lo indica sotto l'orario.
+                  Tu puoi superare il limite: gli orari pieni sono segnati come «Pieno».
                 </Text>
               </VStack>
             ) : null}

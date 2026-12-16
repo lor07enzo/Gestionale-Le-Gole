@@ -22,7 +22,7 @@ Mappa modelli/endpoint: [riferimento-api.md](riferimento-api.md).
 **Self-service pubblico + staff autenticato**
 - `get_permissions()`: solo `create` (e le `@action` pubbliche con `permission_classes=[AllowAny]`) è `AllowAny`; il resto `IsAuthenticated`. Lettura cataloghi/configurazioni: `IsAuthenticatedOrReadOnly`.
 - `perform_create()` forza server-side, **mai dal payload**: richiesta anonima → `stato='CONFIRMED'`, `creata_da_staff=False`; staff → `creata_da_staff=True`, stato libero. Snapshot di prezzi/durate idem.
-- Lo staff bypassa solo i blocchi del **canale online** (giorno pieno/chiuso, servizio disattivato, prodotto/racchetta nascosti). I vincoli fisici (orari di apertura, anti-overbooking, limite prenotazioni per orario, capacità) valgono per tutti.
+- Lo staff bypassa solo i blocchi del **canale online** (giorno pieno/chiuso, servizio disattivato, prodotto/racchetta nascosti). I vincoli fisici (orari di apertura, anti-overbooking, capacità) valgono per tutti. Eccezione voluta dal cliente: `limite_prenotazioni_orario` dell'asporto si applica solo alle richieste anonime.
 
 **Singleton di configurazione** (`ConfigurazioneAsporto`, `ConfigurazionePadel`): PK fissa come costante di modulo + `get_solo()` con `get_or_create`. Esposti da un `APIView` GET/PATCH (non ModelViewSet), annotato con `@extend_schema_view` altrimenti sparisce da Swagger.
 

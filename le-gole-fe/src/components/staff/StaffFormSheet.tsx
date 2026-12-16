@@ -1,12 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-  ActionsheetScrollView,
-} from '@/components/ui/actionsheet';
+import { FoglioAdattivo } from '../shared/FoglioAdattivo';
 import { VStack } from '@/components/ui/vstack';
 import { Box } from '@/components/ui/box';
 import { Heading } from '@/components/ui/heading';
@@ -107,91 +100,84 @@ export function StaffFormSheet({ isOpen, onClose, editingStaff }: Readonly<Staff
     }
   };
 
+  // Il sottotitolo spiega l'email di attivazione solo prima di creare l'account.
+  const sottotitolo =
+    editingStaff || createdEmail
+      ? undefined
+      : "Lo staff riceverà un'email con un link per impostare la propria password: non serve inserirla qui.";
+
   return (
-    <Actionsheet isOpen={isOpen} onClose={onClose}>
-      <ActionsheetBackdrop />
-      <ActionsheetContent
-        className="max-h-[85vh]"
-        aria-label={editingStaff ? `Modifica staff ${editingStaff.username}` : 'Nuovo staff'}
-      >
-        <ActionsheetDragIndicatorWrapper>
-          <ActionsheetDragIndicator />
-        </ActionsheetDragIndicatorWrapper>
+    <FoglioAdattivo
+      isOpen={isOpen}
+      onClose={onClose}
+      titolo={editingStaff ? 'Modifica staff' : 'Nuovo staff'}
+      sottotitolo={sottotitolo}
+      larghezza={480}
+    >
+      {createdEmail ? (
+        <ActivationEmailSentPanel email={createdEmail} onClose={onClose} />
+      ) : (
+        <VStack space="md" className="w-full">
 
-        <ActionsheetScrollView className="w-full">
-          {createdEmail ? (
-            <ActivationEmailSentPanel email={createdEmail} onClose={onClose} />
-          ) : (
-            <VStack space="md" className="w-full pb-6">
-              <Heading size="md">{editingStaff ? 'Modifica staff' : 'Nuovo staff'}</Heading>
-              {!editingStaff ? (
-                <Text size="xs" className="text-muted-foreground">
-                  Lo staff riceverà un'email con un link per impostare la propria password: non
-                  serve inserirla qui.
-                </Text>
-              ) : null}
+          <VStack space="xs">
+            <Text size="sm" className="font-medium">
+              Username
+            </Text>
+            <Input>
+              <InputField
+                placeholder="Es. mario.rossi"
+                autoCapitalize="none"
+                autoCorrect={false}
+                value={values.username}
+                onChangeText={(text) => updateField('username', text)}
+              />
+            </Input>
+            {fieldErrors.username ? (
+              <Text size="xs" className="text-destructive">
+                {fieldErrors.username}
+              </Text>
+            ) : null}
+          </VStack>
 
-              <VStack space="xs">
-                <Text size="sm" className="font-medium">
-                  Username
-                </Text>
-                <Input>
-                  <InputField
-                    placeholder="Es. mario.rossi"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    value={values.username}
-                    onChangeText={(text) => updateField('username', text)}
-                  />
-                </Input>
-                {fieldErrors.username ? (
-                  <Text size="xs" className="text-destructive">
-                    {fieldErrors.username}
-                  </Text>
-                ) : null}
-              </VStack>
+          <VStack space="xs">
+            <Text size="sm" className="font-medium">
+              Email
+            </Text>
+            <Input>
+              <InputField
+                placeholder="Es. mario.rossi@legole.it"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                value={values.email}
+                onChangeText={(text) => updateField('email', text)}
+              />
+            </Input>
+            {fieldErrors.email ? (
+              <Text size="xs" className="text-destructive">
+                {fieldErrors.email}
+              </Text>
+            ) : null}
+          </VStack>
 
-              <VStack space="xs">
-                <Text size="sm" className="font-medium">
-                  Email
-                </Text>
-                <Input>
-                  <InputField
-                    placeholder="Es. mario.rossi@legole.it"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="email-address"
-                    value={values.email}
-                    onChangeText={(text) => updateField('email', text)}
-                  />
-                </Input>
-                {fieldErrors.email ? (
-                  <Text size="xs" className="text-destructive">
-                    {fieldErrors.email}
-                  </Text>
-                ) : null}
-              </VStack>
+          {formError ? (
+            <Text size="sm" className="text-center text-destructive">
+              {formError}
+            </Text>
+          ) : null}
 
-              {formError ? (
-                <Text size="sm" className="text-center text-destructive">
-                  {formError}
-                </Text>
-              ) : null}
-
-              <Button onPress={handleSubmit} disabled={isSubmitting}>
-                {isSubmitting ? (
-                  <ButtonSpinner />
-                ) : (
-                  <ButtonText>{editingStaff ? 'Salva modifiche' : 'Crea staff'}</ButtonText>
-                )}
-              </Button>
-              <Button variant="link" onPress={onClose}>
-                <ButtonText>Annulla</ButtonText>
-              </Button>
-            </VStack>
-          )}
-        </ActionsheetScrollView>
-      </ActionsheetContent>
-    </Actionsheet>
+          <Button onPress={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting ? (
+              <ButtonSpinner />
+            ) : (
+              <ButtonText>{editingStaff ? 'Salva modifiche' : 'Crea staff'}</ButtonText>
+            )}
+          </Button>
+          <Button variant="link" onPress={onClose}>
+            <ButtonText>Annulla</ButtonText>
+          </Button>
+        </VStack>
+      )}
+    </FoglioAdattivo>
   );
 }

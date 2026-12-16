@@ -2,7 +2,6 @@ import { Pressable } from 'react-native';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { VStack } from '@/components/ui/vstack';
-import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { Input, InputField } from '@/components/ui/input';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
@@ -32,8 +31,6 @@ export function AssignPostazioneForm({ sheets }: Readonly<{ sheets: PiscinaSheet
 
   return (
     <>
-      <Heading size="md">Assegna postazione #{targetPostazione.numero}</Heading>
-
       {isPastDate ? (
         <Text size="sm" className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
           Sola lettura: le postazioni non sono modificabili per un giorno passato.

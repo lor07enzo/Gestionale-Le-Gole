@@ -1,7 +1,6 @@
 import { Pressable } from 'react-native';
 import { HStack } from '@/components/ui/hstack';
 import { VStack } from '@/components/ui/vstack';
-import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { Input, InputField } from '@/components/ui/input';
 import { Button, ButtonSpinner, ButtonText } from '@/components/ui/button';
@@ -33,7 +32,6 @@ export function OccupantForm({ sheets }: Readonly<{ sheets: PiscinaSheetsValue }
 
   return (
     <>
-      <Heading size="md">Postazione #{targetPostazione.numero}</Heading>
       {isPastDate ? (
         <Text size="sm" className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">
           Sola lettura: le assegnazioni non sono modificabili per un giorno passato.

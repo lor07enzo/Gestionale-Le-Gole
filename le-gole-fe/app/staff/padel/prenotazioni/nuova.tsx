@@ -15,6 +15,7 @@ import { DateNavigatorPadel } from '../../../../src/components/staff/padel/DateN
 import { SlotPickerPadel } from '../../../../src/components/shared/SlotPickerPadel';
 import { StepperQuantita } from '../../../../src/components/shared/StepperQuantita';
 import { RacchetteNoleggioPicker } from '../../../../src/components/shared/RacchetteNoleggioPicker';
+import { AvvisoOrarioStaff } from '../../../../src/components/shared/AvvisoOrarioStaff';
 import { createCliente } from '../../../../src/services/clienti';
 import {
   createPrenotazionePadelConNoleggi,
@@ -30,6 +31,7 @@ import { toISODate } from '../../../../src/utils/piscinaMappa';
 import {
   calcolaSlotOccupazione,
   formatTotaleEuro,
+  isSlotPadelPassato,
   ricalibraRacchette,
   totaleRacchetteScelte,
   totaleStimatoPadel,
@@ -120,6 +122,10 @@ export default function NuovaPartitaPadelScreen() {
     );
   }, [configurazione, partiteDelGiorno]);
 
+  // Un orario già iniziato non blocca lo staff: resta selezionabile, in ambra, con un avviso.
+  const isPassato = (oraSlot: string) => isSlotPadelPassato(oraSlot, selectedDate);
+  const ciSonoOrariPassati = slots.some((slot) => isPassato(slot.ora));
+
   const isGiornoChiuso = giorniChiusi.includes(toISODate(selectedDate));
   const maxPartecipanti = configurazione?.max_partecipanti ?? 4;
   const totaleRacchetteSelezionate = totaleRacchetteScelte(racchetteQty);
@@ -207,10 +213,22 @@ export default function NuovaPartitaPadelScreen() {
             onChange={setOra}
             isLoading={isLoadingBase || isLoadingGiorno}
             emptyMessage="Nessun orario configurato: controlla orario e durata nella pagina Padel."
+            isPassato={isPassato}
           />
+          {ora && isPassato(ora) ? (
+            <AvvisoOrarioStaff
+              messaggio={`L'orario ${ora} è già passato.`}
+              nota="Puoi registrare la partita lo stesso."
+            />
+          ) : null}
           {configurazione ? (
             <Text size="2xs" className="text-muted-foreground">
               Ogni partita dura {configurazione.durata_partita_minuti} minuti.
+            </Text>
+          ) : null}
+          {ciSonoOrariPassati ? (
+            <Text size="2xs" className="text-muted-foreground">
+              Gli orari già iniziati sono segnati come «passato»: puoi sceglierli lo stesso.
             </Text>
           ) : null}
         </VStack>

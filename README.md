@@ -1,6 +1,6 @@
 # Le Gole — Gestionale Prenotazioni
 
-Applicazione di gestione prenotazioni per Osteria/Pizzeria Le Gole: aree piscina, asporto e padel complete (staff + self-service cliente), con il ristorante ancora in arrivo. Backend Django/PostgreSQL + app React Native (Expo Router), rilasciata attualmente in versione **solo web** in fase di test.
+Applicazione di gestione prenotazioni per Osteria/Pizzeria Le Gole: aree piscina, asporto e padel complete (staff + self-service cliente), con il ristorante ancora in arrivo. Backend Django/PostgreSQL + app React Native (Expo Router), in produzione su web (`osterialegole.com`), Google Play e App Store.
 
 [![CI](https://github.com/lor07enzo/Gestionale-Le-Gole/actions/workflows/ci.yml/badge.svg)](https://github.com/lor07enzo/Gestionale-Le-Gole/actions/workflows/ci.yml)
 [![Deploy Frontend](https://github.com/lor07enzo/Gestionale-Le-Gole/actions/workflows/deploy-frontend.yml/badge.svg)](https://github.com/lor07enzo/Gestionale-Le-Gole/actions/workflows/deploy-frontend.yml)
@@ -157,7 +157,7 @@ Gestionale-Le-Gole/
 | Area | Stato | Note |
 |---|---|---|
 | **Ristorante** (`Sala`, `Tavolo`, `Prenotazione_Tavolo`) | 📋 Da sviluppare | Nessun modello/API backend ancora definito — unico servizio senza alcun backend |
-| **Build native iOS/Android** (EAS Build) | ✅ Android in test chiuso su Play · iOS 1.0 online sull'App Store (solo Italia) dal 6 novembre 2026 | Da fare: nuova build iOS con localizzazione italiana e blocco "aggiorna l'app" su iOS (`APP_STORE_URL_IOS`) |
+| **Build native iOS/Android** (EAS Build) | ✅ Android in produzione su Play da novembre 2026 · iOS 1.0 online sull'App Store (solo Italia) dal 6 novembre 2026 | Da fare: nuova build iOS con localizzazione italiana |
 | **Cache condivisa per il rate-limiting** (Redis) | 📋 Valutazione futura | Non giustificata al livello di traffico attuale |
 
 ---

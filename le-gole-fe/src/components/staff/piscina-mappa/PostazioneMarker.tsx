@@ -77,7 +77,7 @@ function truncateNome(nome: string, maxChars: number): string {
 // appariva spostato in basso rispetto al cerchio verde, e il nome del cliente dentro un gazebo
 // andava a capo rompendo la formattazione del rettangolo. Stessa radice per entrambi, ed è la
 // stessa identica già documentata per `NotificaCountBadge` (sezione 11) e per i badge di
-// `CalendarPicker` (sezione 5): ogni `Text` di questo file imposta il `fontSize` inline (deve
+// `Calendario` (ex CalendarPicker, sezione 5): ogni `Text` di questo file imposta il `fontSize` inline (deve
 // scalare con lo zoom) ma NON passava un `size`, quindi ereditava il default `'md'` del componente
 // gluestack → `text-base` → in Tailwind v4 `line-height: calc(1.5 / 1)`, un **rapporto**, che su
 // nativo react-native-css precalcola in un valore assoluto usando il font-size della classe

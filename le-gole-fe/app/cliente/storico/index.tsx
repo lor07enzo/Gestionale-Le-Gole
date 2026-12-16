@@ -8,14 +8,6 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { Button, ButtonIcon, ButtonSpinner, ButtonText } from '@/components/ui/button';
 import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-  ActionsheetScrollView,
-} from '@/components/ui/actionsheet';
-import {
   ChevronDownIcon,
   ChevronRightIcon,
   ChevronUpIcon,
@@ -25,6 +17,7 @@ import {
   Icon,
   SlidersIcon,
 } from '@/components/ui/icon';
+import { FoglioAdattivo } from '../../../src/components/shared/FoglioAdattivo';
 import { BackButton } from '../../../src/components/cliente/BackButton';
 import { ClienteFooter } from '../../../src/components/cliente/ClienteFooter';
 import {
@@ -216,85 +209,80 @@ function FiltriSheet({
   risultati: number;
 }>) {
   const haFiltriAttivi = filtroCategoria !== 'TUTTI' || filtroStato !== 'TUTTI';
+  // "Cancella tutti" accanto al titolo, solo con almeno un filtro attivo. Bersaglio di tocco ≥ 44px.
+  const cancellaTutti = haFiltriAttivi ? (
+    <Pressable
+      onPress={onClear}
+      accessibilityRole="button"
+      accessibilityLabel="Cancella tutti i filtri"
+      className="min-h-11 justify-center px-1"
+    >
+      <Text size="xs" className="font-semibold text-sky-700">
+        Cancella tutti
+      </Text>
+    </Pressable>
+  ) : null;
+
   return (
-    <Actionsheet isOpen={isOpen} onClose={onClose}>
-      <ActionsheetBackdrop />
-      <ActionsheetContent aria-label="Filtri">
-        <ActionsheetDragIndicatorWrapper>
-          <ActionsheetDragIndicator />
-        </ActionsheetDragIndicatorWrapper>
-        <ActionsheetScrollView className="w-full">
-          <VStack space="lg" className="w-full pb-6">
-            <HStack className="items-center justify-between">
-              <Heading size="md">Filtri</Heading>
-              {haFiltriAttivi ? (
-                <Pressable onPress={onClear} accessibilityRole="button" accessibilityLabel="Cancella tutti i filtri">
-                  <Text size="xs" className="font-semibold text-sky-700">
-                    Cancella tutti
-                  </Text>
-                </Pressable>
-              ) : null}
+    <FoglioAdattivo isOpen={isOpen} onClose={onClose} titolo="Filtri" azioneIntestazione={cancellaTutti}>
+      <VStack space="lg" className="w-full">
+        {mostraCategoria ? (
+          <VStack space="xs">
+            <Text size="sm" className="font-semibold text-sky-900">
+              Servizio
+            </Text>
+            <HStack space="xs" className="flex-wrap">
+              <FiltroChip
+                label="Tutti"
+                selected={filtroCategoria === 'TUTTI'}
+                count={conteggiCategoria.TUTTI}
+                onPress={() => onSelectCategoria('TUTTI')}
+              />
+              {categorieConRisultati.map((c) => (
+                <FiltroChip
+                  key={c}
+                  label={`${CATEGORIA_META[c].emoji} ${CATEGORIA_META[c].label}`}
+                  selected={filtroCategoria === c}
+                  count={conteggiCategoria[c]}
+                  onPress={() => onSelectCategoria(c)}
+                />
+              ))}
             </HStack>
-
-            {mostraCategoria ? (
-              <VStack space="xs">
-                <Text size="sm" className="font-semibold text-sky-900">
-                  Servizio
-                </Text>
-                <HStack space="xs" className="flex-wrap">
-                  <FiltroChip
-                    label="Tutti"
-                    selected={filtroCategoria === 'TUTTI'}
-                    count={conteggiCategoria.TUTTI}
-                    onPress={() => onSelectCategoria('TUTTI')}
-                  />
-                  {categorieConRisultati.map((c) => (
-                    <FiltroChip
-                      key={c}
-                      label={`${CATEGORIA_META[c].emoji} ${CATEGORIA_META[c].label}`}
-                      selected={filtroCategoria === c}
-                      count={conteggiCategoria[c]}
-                      onPress={() => onSelectCategoria(c)}
-                    />
-                  ))}
-                </HStack>
-              </VStack>
-            ) : null}
-
-            {mostraStato ? (
-              <VStack space="xs">
-                <Text size="sm" className="font-semibold text-sky-900">
-                  Stato
-                </Text>
-                <HStack space="xs" className="flex-wrap">
-                  <FiltroChip
-                    label="Tutte"
-                    selected={filtroStato === 'TUTTI'}
-                    count={conteggiStato.TUTTI}
-                    onPress={() => onSelectStato('TUTTI')}
-                  />
-                  {statiConRisultati.map((s) => (
-                    <FiltroChip
-                      key={s}
-                      label={STATO_PRENOTAZIONE_LABEL[s]}
-                      selected={filtroStato === s}
-                      count={conteggiStato[s]}
-                      onPress={() => onSelectStato(s)}
-                    />
-                  ))}
-                </HStack>
-              </VStack>
-            ) : null}
-
-            <Button onPress={onClose}>
-              <ButtonText>
-                Mostra {risultati} {risultati === 1 ? 'prenotazione' : 'prenotazioni'}
-              </ButtonText>
-            </Button>
           </VStack>
-        </ActionsheetScrollView>
-      </ActionsheetContent>
-    </Actionsheet>
+        ) : null}
+
+        {mostraStato ? (
+          <VStack space="xs">
+            <Text size="sm" className="font-semibold text-sky-900">
+              Stato
+            </Text>
+            <HStack space="xs" className="flex-wrap">
+              <FiltroChip
+                label="Tutte"
+                selected={filtroStato === 'TUTTI'}
+                count={conteggiStato.TUTTI}
+                onPress={() => onSelectStato('TUTTI')}
+              />
+              {statiConRisultati.map((s) => (
+                <FiltroChip
+                  key={s}
+                  label={STATO_PRENOTAZIONE_LABEL[s]}
+                  selected={filtroStato === s}
+                  count={conteggiStato[s]}
+                  onPress={() => onSelectStato(s)}
+                />
+              ))}
+            </HStack>
+          </VStack>
+        ) : null}
+
+        <Button onPress={onClose}>
+          <ButtonText>
+            Mostra {risultati} {risultati === 1 ? 'prenotazione' : 'prenotazioni'}
+          </ButtonText>
+        </Button>
+      </VStack>
+    </FoglioAdattivo>
   );
 }
 

@@ -240,3 +240,38 @@ describe('uploadProdottoImmagine', () => {
     jest.restoreAllMocks();
   });
 });
+
+describe('getVersioneAppCondivisa', () => {
+  // Modulo isolato per ogni test: la cache vive a livello di modulo.
+  function caricaIsolato() {
+    let modulo!: typeof servizi;
+    let apiIsolata!: Record<'get', jest.Mock>;
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      modulo = require('../servizi');
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      apiIsolata = require('../api').default;
+    });
+    return { modulo, apiIsolata };
+  }
+
+  it('fa una sola richiesta anche se chiamata più volte', async () => {
+    const { modulo, apiIsolata } = caricaIsolato();
+    apiIsolata.get.mockResolvedValue({ data: { versione_minima: '1.0.0', url_android: 'a', url_ios: '' } });
+
+    const [primo, secondo] = await Promise.all([modulo.getVersioneAppCondivisa(), modulo.getVersioneAppCondivisa()]);
+
+    expect(apiIsolata.get).toHaveBeenCalledTimes(1);
+    expect(apiIsolata.get).toHaveBeenCalledWith('/v1/versione-app/');
+    expect(primo).toBe(secondo);
+  });
+
+  it('dopo un errore riprova alla chiamata successiva', async () => {
+    const { modulo, apiIsolata } = caricaIsolato();
+    apiIsolata.get.mockRejectedValueOnce(new Error('rete')).mockResolvedValueOnce({ data: { url_android: 'a' } });
+
+    await expect(modulo.getVersioneAppCondivisa()).rejects.toThrow('rete');
+    await expect(modulo.getVersioneAppCondivisa()).resolves.toEqual({ url_android: 'a' });
+    expect(apiIsolata.get).toHaveBeenCalledTimes(2);
+  });
+});

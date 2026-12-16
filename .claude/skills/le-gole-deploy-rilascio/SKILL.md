@@ -42,15 +42,16 @@ Ogni deploy in produzione o pubblicazione su store è visibile a tutti: **chiedi
 - **iOS 1.0 online dal 6 novembre 2026**, solo Italia, gratis, iOS ≥ 16.4, Apple ID `6828014162`. Link canonico: `https://apps.apple.com/it/app/le-gole/id6828014162` (con `?l=it` per l'interfaccia web in italiano).
   - Il pulsante "Visualizza sull'App Store" di App Store Connect apre `/us` → pagina di errore se la disponibilità è solo Italia: normale, usare `/it`.
   - Dopo "Pronta per la distribuzione" la ricerca per nome e l'API iTunes (`itunes.apple.com/lookup?id=…&country=it`) possono impiegare 1-3 giorni; il link diretto funziona prima. Verifica senza iPhone: `lookup?bundleId=com.osterialegole.legole&country=it` (`resultCount` 1 = online).
-  - Prima di impostare `APP_STORE_URL_IOS` su Render controlla che la versione `expo.version` dell'ultima build iOS caricata sia ≥ `APP_VERSIONE_MINIMA` (la 1.0 su store potrebbe riportare una versione più bassa): altrimenti gli utenti iOS verrebbero bloccati senza nulla da scaricare.
+  - `APP_STORE_URL_IOS` è impostata su Render: il blocco "aggiorna" vale anche su iOS. Prima di alzare `APP_VERSIONE_MINIMA` controlla che l'ultima build iOS **sullo store** abbia `expo.version` ≥ al nuovo valore, altrimenti gli utenti iOS restano bloccati senza nulla da scaricare.
 - EAS esegue `npm ci --include=dev`: niente tool pesanti nelle devDependencies. `netlify-cli` (→ `ipx` → `sharp`) faceva fallire la build iOS (sharp compilato da sorgente); ora si usa `npx netlify-cli`.
 - Avvisi Play Console su API edge-to-edge deprecate vengono da librerie terze: nessuna azione.
 - `expo-dev-client` aggiunto per i development build (push e deep link non funzionano in Expo Go).
 
 ## Versione app e aggiornamento obbligatorio
-1. Alza `expo.version` in `app.json` (minor per release pubbliche, patch durante il test chiuso; attuale 1.2.3; tienilo allineato a `package.json`). È il solo numero confrontato.
+1. Alza `expo.version` in `app.json` (minor per nuove funzionalità, patch per correzioni; attuale 1.3.0, con `APP_VERSIONE_MINIMA=1.3.0` su Render; tienilo allineato a `package.json`). È il solo numero confrontato.
 2. `eas build` + pubblicazione sugli store.
 3. **Solo dopo** che è scaricabile: imposta `APP_VERSIONE_MINIMA` su Render (alzarla prima blocca utenti senza nulla da scaricare). `APP_STORE_URL_IOS` vuoto = nessun blocco su iOS.
+4. `APP_STORE_URL_ANDROID`/`APP_STORE_URL_IOS` guidano **anche** i pulsanti "Scarica l'app" del footer cliente web (`ScaricaAppSection`): il link iOS accende insieme pulsante e blocco iOS. Entrambi gli store sono in produzione (Play da novembre 2026) e in `settings.py` entrambi hanno il link canonico come default (in locale compaiono senza `.env`).
 
 ## Push
 - Client: `google-services.json` committato (non è un segreto) e referenziato in `app.json`. Server FCM: chiave service account caricata con `eas credentials`, **mai committata** (`.gitignore` la copre).

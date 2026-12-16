@@ -15,7 +15,7 @@ Dettagli per servizio — leggi solo quello che serve:
 
 ## Principi trasversali (valgono per tutti i servizi)
 
-1. **Il canale online si può chiudere, la realtà fisica no.** Giorno pieno/chiuso, servizio disattivato, prodotto/racchetta nascosti bloccano solo le richieste anonime. Orari di apertura, griglia slot, anti-overbooking, capacità e limiti per orario valgono anche per lo staff.
+1. **Il canale online si può chiudere, la realtà fisica no.** Giorno pieno/chiuso, servizio disattivato, prodotto/racchetta nascosti bloccano solo le richieste anonime. Orari di apertura, griglia slot, anti-overbooking e capacità valgono anche per lo staff. Eccezione: il limite prenotazioni per orario dell'asporto vale solo online (lo staff lo può superare, con avviso).
 2. **Il backend è l'autorità.** Ogni regola lato client è ripetuta lato server; ogni azione disabilitata in UI ha un backstop nella funzione che la esegue.
 3. **Self-service nasce `CONFIRMED`** (forzato server-side). Walk-in staff nasce `CONFIRMED` con `creata_da_staff=True` e non genera notifiche.
 4. **Nessuna eliminazione definitiva di prenotazioni dall'app**: si annulla (`CANCELLED`). Le cancellate non contano in disponibilità/limiti/conteggi.

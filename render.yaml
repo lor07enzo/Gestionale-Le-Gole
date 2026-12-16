@@ -64,7 +64,7 @@ services:
       # 0.0.0 = nessun blocco. Alzarla solo quando la nuova versione è pubblicata sugli store.
       - key: APP_VERSIONE_MINIMA
         sync: false
-      # Vuoto finché l'app non è sull'App Store: senza link il blocco su iOS non scatta.
+      # Link App Store (impostato): senza link il blocco su iOS non scatterebbe.
       - key: APP_STORE_URL_IOS
         sync: false
       # Da impostare manualmente su https://osterialegole.com/activate e /reset-password.

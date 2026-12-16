@@ -1,6 +1,7 @@
 import {
   costoRacchetteScelte,
   maxRacchettaSelezionabile,
+  isSlotPadelPassato,
   ricalibraRacchette,
   slotPadelFuturi,
   totaleRacchetteScelte,
@@ -25,6 +26,20 @@ describe('slotPadelFuturi', () => {
   it('in un altro giorno li mostra tutti', () => {
     const adesso = new Date(2026, 8, 20, 23, 0);
     expect(slotPadelFuturi(SLOTS, new Date(2026, 8, 21), adesso)).toBe(SLOTS);
+  });
+});
+
+describe('isSlotPadelPassato', () => {
+  const adesso = new Date(2026, 8, 20, 11, 30);
+
+  it('oggi è passato solo l’orario già iniziato, non quello corrente', () => {
+    expect(isSlotPadelPassato('10:00', new Date(2026, 8, 20), adesso)).toBe(true);
+    expect(isSlotPadelPassato('11:30', new Date(2026, 8, 20), adesso)).toBe(false);
+    expect(isSlotPadelPassato('13:00', new Date(2026, 8, 20), adesso)).toBe(false);
+  });
+
+  it('in un altro giorno nessun orario è passato', () => {
+    expect(isSlotPadelPassato('10:00', new Date(2026, 8, 21), adesso)).toBe(false);
   });
 });
 

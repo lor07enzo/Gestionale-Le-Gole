@@ -9,6 +9,7 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { Icon, MailIcon, MapPinIcon, MessageCircleIcon, PhoneIcon } from '@/components/ui/icon';
 import { FacebookIcon, InstagramIcon, WhatsAppIcon } from './SocialIcons';
+import { ScaricaAppSection } from './ScaricaAppSection';
 
 // Variante bianca: l'unica leggibile sul footer scuro.
 const logo = require('../../../assets/logo-le-gole-bianco.png');
@@ -153,6 +154,9 @@ export function ClienteFooter() {
         </VStack>
 
         <Box className="h-px w-full bg-white/10" />
+
+        {/* Solo web e solo se il backend ha almeno un link store: altrimenti non rende nulla. */}
+        <ScaricaAppSection />
 
         {/* Sezione dedicata a bug/feedback, distinta dalla colonna "Contatti" sopra. */}
         <Box className="w-full rounded-xl border border-white/10 bg-white/5 p-4">

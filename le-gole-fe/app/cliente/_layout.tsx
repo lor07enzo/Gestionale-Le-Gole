@@ -5,6 +5,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import type { IconProps } from 'react-native-paper/lib/typescript/components/MaterialCommunityIcon';
 import { Box } from '@/components/ui/box';
 import { Spinner } from '@/components/ui/spinner';
+import { ClienteNavbar } from '../../src/components/cliente/ClienteNavbar';
 
 type PaperModule = typeof import('react-native-paper');
 
@@ -22,13 +23,9 @@ function renderPaperIcon(props: IconProps) {
 // statico, facendo crashare l'intera app invece che solo /cliente/*.
 export default function ClienteLayout() {
   const [Paper, setPaper] = useState<PaperModule | null>(null);
-  // Riserva lo spazio della status bar/notch per **ogni** pagina cliente (2026-09-13, spostato qui
-  // da app/cliente/index.tsx dove era stato applicato solo alla landing — stesso principio già in
-  // uso per l'header di app/staff/_layout.tsx, condiviso da tutte le pagine staff via `<Slot />`).
-  // Il root layout (app/_layout.tsx) monta già un `SafeAreaProvider` a monte di questo componente,
-  // quindi l'hook risolve correttamente anche se chiamato qui — nessun bisogno che sia annidato
-  // sotto il `SafeAreaProvider` reso più sotto in questo stesso file (redundante ma innocuo,
-  // preesistente, per il `PaperProvider`/i suoi date-picker).
+  // Spazio della status bar/notch solo per lo spinner di caricamento: a pagina caricata lo riserva
+  // `ClienteNavbar`, condivisa da ogni pagina cliente (come l'header di app/staff/_layout.tsx).
+  // Il root layout monta già un `SafeAreaProvider` a monte, quindi l'hook risolve anche qui.
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
@@ -65,7 +62,10 @@ export default function ClienteLayout() {
               sta nel contenuto di ogni ScrollView: `mx-auto w-full max-w-5xl` nel
               `contentContainerClassName`. 1024px e non i 1152 dello staff: qui il contenuto è
               più editoriale (hero, avvisi, form) e regge peggio righe molto lunghe. */}
-          <Box className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+          <Box className="flex-1 bg-background">
+            {/* La navbar riserva da sé lo spazio della status bar/notch (insets.top), così il suo
+                sfondo si estende fin sotto la status bar come quello dell'header staff. */}
+            <ClienteNavbar />
             <Slot />
           </Box>
         </Paper.PaperProvider>

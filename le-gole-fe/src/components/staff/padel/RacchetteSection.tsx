@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Platform, Pressable, View } from 'react-native';
 import { Box } from '@/components/ui/box';
 import { HStack } from '@/components/ui/hstack';
 import { VStack } from '@/components/ui/vstack';
@@ -7,16 +7,7 @@ import { Heading } from '@/components/ui/heading';
 import { Text } from '@/components/ui/text';
 import { Button, ButtonIcon, ButtonText } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-  ActionsheetItem,
-  ActionsheetItemText,
-} from '@/components/ui/actionsheet';
-import { AddIcon, Icon, ThreeDotsIcon } from '@/components/ui/icon';
+import { AddIcon, EditIcon, EyeIcon, EyeOffIcon, Icon, ThreeDotsIcon, TrashIcon } from '@/components/ui/icon';
 import {
   deleteRacchettaPadel,
   listRacchettePadel,
@@ -26,6 +17,7 @@ import {
 import { formatPrezzo } from '../../../utils/prezzi';
 import { extractErrorMessage } from '../../../utils/errors';
 import { RacchettaFormSheet } from './RacchettaFormSheet';
+import { MenuAzioni, type Azione } from '../../shared/MenuAzioni';
 
 function avvisa(messaggio: string) {
   if (Platform.OS === 'web') {
@@ -48,8 +40,28 @@ function chiediConferma(messaggio: string, onConfirm: () => void) {
 
 function RacchettaRow({
   racchetta,
-  onOpenMenu,
-}: Readonly<{ racchetta: RacchettaPadel; onOpenMenu: () => void }>) {
+  onEdit,
+  onToggleDisponibile,
+  onDelete,
+}: Readonly<{
+  racchetta: RacchettaPadel;
+  onEdit: () => void;
+  onToggleDisponibile: () => void;
+  onDelete: () => void;
+}>) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuButtonRef = useRef<View>(null);
+  const azioni: Azione[] = [
+    { label: 'Modifica', icon: EditIcon, onPress: onEdit },
+    {
+      label: racchetta.disponibile ? 'Nascondi dal noleggio' : 'Rendi disponibile',
+      icon: racchetta.disponibile ? EyeOffIcon : EyeIcon,
+      tono: 'avviso',
+      onPress: onToggleDisponibile,
+    },
+    { label: 'Elimina', icon: TrashIcon, tono: 'pericolo', onPress: onDelete },
+  ];
+
   return (
     <Box className="w-full web:h-full rounded-2xl border border-sky-100 bg-white p-4 shadow-sm">
       <HStack space="sm" className="items-start justify-between">
@@ -81,7 +93,8 @@ function RacchettaRow({
         </VStack>
 
         <Pressable
-          onPress={onOpenMenu}
+          ref={menuButtonRef}
+          onPress={() => setIsMenuOpen(true)}
           accessibilityRole="button"
           accessibilityLabel={`Azioni per ${racchetta.nome}`}
           hitSlop={8}
@@ -90,6 +103,14 @@ function RacchettaRow({
           <Icon as={ThreeDotsIcon} size="md" className="text-sky-700" />
         </Pressable>
       </HStack>
+
+      <MenuAzioni
+        isOpen={isMenuOpen}
+        onClose={() => setIsMenuOpen(false)}
+        titolo={racchetta.nome}
+        azioni={azioni}
+        ancora={menuButtonRef}
+      />
     </Box>
   );
 }
@@ -101,7 +122,6 @@ export function RacchetteSection() {
   const [racchette, setRacchette] = useState<RacchettaPadel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [menuFor, setMenuFor] = useState<RacchettaPadel | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<RacchettaPadel | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -119,7 +139,6 @@ export function RacchetteSection() {
   };
 
   const apriModifica = (racchetta: RacchettaPadel) => {
-    setMenuFor(null);
     setEditing(racchetta);
     setFormOpen(true);
   };
@@ -135,7 +154,6 @@ export function RacchetteSection() {
   };
 
   const handleToggleDisponibile = async (racchetta: RacchettaPadel) => {
-    setMenuFor(null);
     setBusyId(racchetta.id);
     try {
       const updated = await updateRacchettaPadel(racchetta.id, { disponibile: !racchetta.disponibile });
@@ -148,7 +166,6 @@ export function RacchetteSection() {
   };
 
   const handleDelete = (racchetta: RacchettaPadel) => {
-    setMenuFor(null);
     chiediConferma(`Eliminare «${racchetta.nome}» dal catalogo?`, async () => {
       setBusyId(racchetta.id);
       try {
@@ -188,7 +205,12 @@ export function RacchetteSection() {
                 <Spinner size="small" />
               </Box>
             ) : (
-              <RacchettaRow racchetta={racchetta} onOpenMenu={() => setMenuFor(racchetta)} />
+              <RacchettaRow
+                racchetta={racchetta}
+                onEdit={() => apriModifica(racchetta)}
+                onToggleDisponibile={() => void handleToggleDisponibile(racchetta)}
+                onDelete={() => handleDelete(racchetta)}
+              />
             )}
           </Box>
         ))}
@@ -218,29 +240,6 @@ export function RacchetteSection() {
 
       {contenutoCatalogo}
 
-      <Actionsheet isOpen={menuFor !== null} onClose={() => setMenuFor(null)}>
-        <ActionsheetBackdrop />
-        <ActionsheetContent aria-label={`Azioni racchetta ${menuFor?.nome ?? ''}`}>
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator />
-          </ActionsheetDragIndicatorWrapper>
-          {menuFor ? (
-            <VStack className="w-full pb-6">
-              <ActionsheetItem onPress={() => apriModifica(menuFor)}>
-                <ActionsheetItemText>Modifica</ActionsheetItemText>
-              </ActionsheetItem>
-              <ActionsheetItem onPress={() => handleToggleDisponibile(menuFor)}>
-                <ActionsheetItemText>
-                  {menuFor.disponibile ? 'Nascondi dal noleggio' : 'Rendi disponibile'}
-                </ActionsheetItemText>
-              </ActionsheetItem>
-              <ActionsheetItem onPress={() => handleDelete(menuFor)}>
-                <ActionsheetItemText className="text-destructive">Elimina</ActionsheetItemText>
-              </ActionsheetItem>
-            </VStack>
-          ) : null}
-        </ActionsheetContent>
-      </Actionsheet>
 
       <RacchettaFormSheet
         isOpen={formOpen}

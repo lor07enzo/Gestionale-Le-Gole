@@ -4,7 +4,8 @@ from rest_framework.test import APIClient
 URL = reverse('versione-app')
 
 
-def test_pubblica_con_i_default(settings):
+def test_pubblica_senza_link_ios(settings):
+    # Link iOS vuoto (variabile azzerata): nessun blocco e nessun pulsante App Store.
     settings.APP_VERSIONE_MINIMA = '0.0.0'
     settings.APP_STORE_URL_IOS = ''
     response = APIClient().get(URL)

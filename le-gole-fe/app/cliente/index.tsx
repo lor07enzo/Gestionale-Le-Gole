@@ -7,7 +7,6 @@ import { Text } from '@/components/ui/text';
 import { ServiziClienteSection } from '../../src/components/cliente/ServiziClienteSection';
 import { StoricoPrenotazioniSearch } from '../../src/components/cliente/StoricoPrenotazioniSearch';
 import { ClienteFooter } from '../../src/components/cliente/ClienteFooter';
-import { BackButton } from '../../src/components/cliente/BackButton';
 
 const logo = require('../../assets/logo-le-gole-nero.png');
 
@@ -97,8 +96,6 @@ export default function AreaClienteScreen() {
         </VStack>
 
         <StoricoPrenotazioniSearch />
-
-        <BackButton fallbackHref="/" />
 
         <ClienteFooter />
       </VStack>

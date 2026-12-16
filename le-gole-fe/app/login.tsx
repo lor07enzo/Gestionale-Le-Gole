@@ -130,8 +130,8 @@ export default function LoginScreen() {
             <ButtonText>Password dimenticata?</ButtonText>
           </Button>
 
-          <Button variant="link" onPress={() => goBackOr('/')}>
-            <ButtonText>Torna indietro</ButtonText>
+          <Button variant="link" onPress={() => goBackOr('/cliente')}>
+            <ButtonText>Torna all'Area Cliente</ButtonText>
           </Button>
         </VStack>
       </Box>

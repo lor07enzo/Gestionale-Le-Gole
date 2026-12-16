@@ -20,5 +20,5 @@
 - Biglietto PDF con prezzi e una riga per marca.
 
 ## Frontend
-- Staff `/staff/padel`: stato servizio, configurazione, chiusure, catalogo racchette, link a partite. `/staff/padel/prenotazioni` (giorno, calendario con conteggi), `[prenotazioneId]` (modifica, noleggi salvati subito), `nuova` (data ≥ oggi, racchette scelte già in creazione). Lo slot occupato dalla partita in modifica resta selezionabile.
+- Staff `/staff/padel`: stato servizio, configurazione, chiusure, catalogo racchette, link a partite. `/staff/padel/prenotazioni` (giorno, calendario con conteggi), `[prenotazioneId]` (modifica, noleggi salvati subito), `nuova` (data ≥ oggi, racchette scelte già in creazione; orari di oggi già iniziati selezionabili in ambra «passato» con `AvvisoOrarioStaff` sotto il picker: il backend non vieta gli orari passati, gli occupati restano bloccati). Lo slot occupato dalla partita in modifica resta selezionabile.
 - Cliente `/cliente/padel`: pagina bloccata se spento; banner se giorno chiuso; slot passati di oggi nascosti; stepper partecipanti, switch palline, stepper per marca (tetto min(pezzi, partecipanti residui)). Storico e dettaglio con riprenota (stessi partecipanti/palline/note, niente racchette).

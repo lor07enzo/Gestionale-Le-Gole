@@ -3,11 +3,16 @@ import { formatTime, isSameDay, parseHHMMToMinutes } from './piscinaMappa';
 
 // Il backend non filtra gli orari già passati (nessun concetto di anticipo minimo per il padel):
 // oggi un orario delle 10:00 resterebbe "disponibile" anche alle 15:00. Lato cliente li si nasconde
-// invece di mostrarli disabilitati, per non introdurre una terza etichetta nel picker condiviso.
+// invece di mostrarli disabilitati; lo staff li vede invece in ambra ("Passato") e può sceglierli.
+export function isSlotPadelPassato(ora: string, data: Date, adesso: Date = new Date()): boolean {
+  if (!isSameDay(data, adesso)) return false;
+  const nowMinuti = adesso.getHours() * 60 + adesso.getMinutes();
+  return (parseHHMMToMinutes(ora) ?? 0) < nowMinuti;
+}
+
 export function slotPadelFuturi(slots: SlotPadel[], data: Date, adesso: Date = new Date()): SlotPadel[] {
   if (!isSameDay(data, adesso)) return slots;
-  const nowMinuti = adesso.getHours() * 60 + adesso.getMinutes();
-  return slots.filter((slot) => (parseHHMMToMinutes(slot.ora) ?? 0) >= nowMinuti);
+  return slots.filter((slot) => !isSlotPadelPassato(slot.ora, data, adesso));
 }
 
 export function totaleRacchetteScelte(quantita: Record<string, number>): number {
