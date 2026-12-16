@@ -15,7 +15,10 @@
       "autoIncrement": true
     }
   },
-  "submit": {
-    "production": {}
-  }
+  "submit": { "production": { "ios": {
+    "ascApiKeyPath": "./AuthKey_X8553PC726.p8",
+    "ascApiKeyIssuerId": "cb643102-1bdb-4241-be4e-082bfa1a44ce",
+    "ascApiKeyId": "X8553PC726",
+    "ascAppId": "6828014162"
+  } } }
 }

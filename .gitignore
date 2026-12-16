@@ -6,6 +6,7 @@ coverage*.xml
 htmlcov/
 node_modules/
 *.log
+*.p8
 
 # Sistema operativo
 .DS_Store
